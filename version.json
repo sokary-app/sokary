@@ -1,10 +1,10 @@
 {
- "code": 51,
- "name": "7.2",
+ "code": 52,
+ "name": "7.3",
  "sdk": 26,
- "file": "Sokary-7.2.apk",
+ "file": "Sokary-7.3.apk",
  "size": 895704,
- "sha256": "d7278f0bc747df711a64b62c5616897f5355306998b937c5de1b2e4fd8e71a58",
- "ar": "- «المظهر واللغة» بقى اسمها «عام»",
- "en": "- “Look and language” is now “General”"
+ "sha256": "c0f30096ba30d797902d522feba49f79841f87090fc54d4c0dc3903048bbc0e0",
+ "ar": "- علامة جديدة لصفحة «عام»\n- تظبيط شكل صفحة الضبط",
+ "en": "- A new icon for “General”\n- A tidier settings page"
 }

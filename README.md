@@ -4,7 +4,7 @@
 
 تطبيق أندرويد مجاني لمرضى السكر: بيسجّل القياسات وبيفكّرك بميعاد اللانتوس.
 
-**[حمّل آخر نسخة (7.2)](https://raw.githubusercontent.com/sokary-app/sokary/main/Sokary-7.2.apk)**
+**[حمّل آخر نسخة (7.3)](https://raw.githubusercontent.com/sokary-app/sokary/main/Sokary-7.3.apk)**
 
 محتاج أندرويد 8 أو أحدث. التطبيق للتسجيل والتذكير بس، ومش بديل عن الدكتور.
 
@@ -12,4 +12,4 @@
 
 </div>
 
-A free Android app for people with diabetes. **[Download 7.2](https://raw.githubusercontent.com/sokary-app/sokary/main/Sokary-7.2.apk)** (Android 8 or later). It only records and reminds; it does not replace your doctor.
+A free Android app for people with diabetes. **[Download 7.3](https://raw.githubusercontent.com/sokary-app/sokary/main/Sokary-7.3.apk)** (Android 8 or later). It only records and reminds; it does not replace your doctor.
