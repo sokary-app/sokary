@@ -59,7 +59,7 @@ public final class BubbleService extends Service {
         @Override public void onReceive(Context c, Intent i) { schedule(); }
     };
 
-    /** Starts, stops or repaints the purse to match the settings. */
+    /** Starts, stops or repaints the coin to match the settings. */
     static void sync(Context c) {
         Context app = c.getApplicationContext();
         new Handler(Looper.getMainLooper()).post(() -> {
@@ -160,12 +160,12 @@ public final class BubbleService extends Service {
 
         Typeface face = Typeface.create("sans-serif-medium", Typeface.NORMAL);
         line1 = new TextView(this);
-        line1.setTextSize(14.5f);
+        line1.setTextSize(13.5f);
         line1.setTypeface(face);
         line1.setMaxLines(2);
         line1.setEllipsize(TextUtils.TruncateAt.END);
         line2 = new TextView(this);
-        line2.setTextSize(12.5f);
+        line2.setTextSize(11.5f);
         says = new LinearLayout(this);
         says.setOrientation(LinearLayout.VERTICAL);
         says.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
@@ -219,18 +219,19 @@ public final class BubbleService extends Service {
     }
 
     private void paint() {
-        String mood = Store.mood(store.month());
-        ball.setImageResource(mood.equals("over") ? R.drawable.purse_over : mood.equals("care") ? R.drawable.purse_care : R.drawable.purse_ok);
+        Store.Month m = store.month();
+        String mood = Store.mood(m);
+        ball.setImageDrawable(new Coin(m.budget > 0 ? (m.budget - m.spent) / (float) m.budget : 1, mood));
         String look = store.setting("look", "auto");
         boolean dark = look.equals("night") || look.equals("auto")
                 && (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         GradientDrawable card = new GradientDrawable();
-        card.setColor(dark ? 0xFF16372F : Color.WHITE);
-        card.setStroke(dp(1), dark ? 0xFF2A5548 : 0xFFD3E9E0);
+        card.setColor(dark ? 0xFF211B54 : Color.WHITE);
+        card.setStroke(dp(1), dark ? 0xFF352E72 : 0xFFDCD9FB);
         card.setCornerRadius(dp(22));
         says.setBackground(card);
-        line1.setTextColor(dark ? 0xFFEAF6F1 : 0xFF12332B);
-        line2.setTextColor(dark ? 0xFFA9CCC0 : 0xFF4C6B62);
+        line1.setTextColor(dark ? 0xFFF0EFFF : 0xFF1B154D);
+        line2.setTextColor(dark ? 0xFFB9B4E6 : 0xFF5B5688);
     }
 
     /** Waits only while the screen is on; a dark screen has nobody to talk to. */
@@ -249,7 +250,7 @@ public final class BubbleService extends Service {
         Store.Last last = store.last();
         if (last == null) {
             line1.setText("لسه مفيش مشتريات متسجلة");
-            line2.setText("دوسة على الكيس تسجل أول حاجة");
+            line2.setText("دوسة على الجنيه تسجل أول حاجة");
         } else {
             String name = last.name.isEmpty() ? Store.category(last.cat) : last.name;
             // The isolates keep an English name or a number from reordering the Arabic around it.

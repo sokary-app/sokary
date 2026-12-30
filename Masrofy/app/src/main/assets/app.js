@@ -89,28 +89,32 @@ const draw=()=>{
   bars()};
 
 /* ---------- home ---------- */
-const HOUSE=(x,w,h,roof)=>`<path class="h" d="M${x} 240V${240-h}${roof?`L${x+w/2} ${240-h-roof}L${x+w} ${240-h}`:`H${x+w}`}V240Z"/>`+[0,1].map(r=>[.22,.6].map(c=>`<rect class="w" x="${x+w*c}" y="${240-h+16+r*32}" width="${w*.2}" height="17" rx="3"/>`).join('')).join('');
-const TOWN=`<svg class="town" viewBox="0 0 760 240" aria-hidden="true"><g class="cl"><rect x="192" y="-52" width="46" height="15" rx="7.5"/><circle cx="210" cy="-52" r="11"/><rect x="530" y="-26" width="40" height="13" rx="6.5"/><circle cx="553" cy="-27" r="9"/></g>${HOUSE(110,66,118,0)}${HOUSE(180,58,88,28)}${HOUSE(242,50,120,0)}${HOUSE(462,54,96,26)}${HOUSE(520,60,132,0)}${HOUSE(584,64,92,30)}<path class="g" d="M0 204C160 184 260 186 380 194C520 203 620 190 760 178V241H0Z"/></svg><div class="gnd"></div>`;
+const HILLS='<svg class="town" viewBox="0 0 760 200" preserveAspectRatio="none" aria-hidden="true"><path class="h" d="M0 60C120 0 210 10 330 62S560 118 760 34V201H0Z"/><path class="g" d="M0 130C150 78 270 84 400 118S640 146 760 108V201H0Z"/></svg><svg class="sky" viewBox="0 0 390 200" aria-hidden="true"><path d="M26 78a12 12 0 0 1 0-23 18 18 0 0 1 34-2 13 13 0 0 1 6 25ZM330 128a9 9 0 0 1 0-17 13 13 0 0 1 25-1 9 9 0 0 1 4 18Z"/></svg><div class="gnd"></div>';
 const status=(m,spent,b,days)=>!b?'المصروف لسه متحددش':m==='over'?`زيادة ${num(spent-b)} ج عن المصروف`:m==='care'?(spent/b>=.85?'المصروف قرب يخلص':'الصرف أسرع من الشهر'):spent?'ماشي تمام':'شهر جديد، بداية جديدة';
 const home=()=>{
   const k=now(),[a,z]=range(k),l=of(k),spent=sum(l),b=budget(k),t=Date.now(),days=Math.max(1,apart(t,z)),m=mood(spent,b,(t-a)/(z-a)),left=b-spent,shown=b?Math.max(0,left):spent;
-  const last=D.items[0],today=sum(D.items.filter(i=>!apart(i.at,t))),per=b?Math.max(0,left/days):0,top=by(l).slice(0,3),mx=top[0]?top[0][1]:1,txt=num(shown);
+  const last=D.items[0],today=sum(D.items.filter(i=>!apart(i.at,t))),per=b?Math.max(0,left/days):0,top=by(l).slice(0,3),mx=top[0]?top[0][1]:1,txt=num(shown),
+    // With more than half the coin gone, the amount sits in the part that was eaten.
+    room=b&&left/b<.43&&txt.length<8?Math.round(66+Math.max(0,(cutAt(Math.max(.2,left/b))-14)*1.29-102)/2):0;
   return`<div class="home ${m}"><div class="page"><div class="top"><span class="brand">Masrofy</span><span class="date sm">${ic('cal')}${DAYS[new Date().getDay()]} ${dm(t)}</span></div>
-<section class="hero">${TOWN}<svg class="arc" viewBox="0 0 312 312" aria-hidden="true"><path class="t" d="M302 156A146 146 0 0 0 10 156"/>${b&&left>0?`<path class="v" pathLength="100" stroke-dasharray="${Math.max(1,left/b*100).toFixed(1)} 300" d="M302 156A146 146 0 0 0 10 156"/>`:''}</svg>
-<div class="left"><span>${b?(m==='over'?'المصروف خلص':'فاضل من المصروف'):'اتصرف الشهر ده'}</span><span class="big${txt.length>8?' l':''}">${money(shown)}</span>${b?`<span class="sm">من ${money(b)}</span>`:''}<span class="pill">${ic(m==='over'?'warn':m==='care'?'up':'check')}${status(m,spent,b)}</span></div>${PURSE(m)}</section>
+<section class="hero${room?' in':''}" style="--v:${room}px">${HILLS}<div class="left"><span class="sm">${b?(m==='over'?'المصروف خلص':'فاضل من المصروف'):'اتصرف الشهر ده'}</span><span class="big${txt.length>8?' l':''}">${money(shown)}</span>${b?`<span class="sm">من ${money(b)}</span>`:''}</div>${COIN(b?Math.max(0,left/b):1,m)}<span class="pill">${ic(m==='over'?'warn':m==='care'?'up':'check')}${status(m,spent,b)}</span></section>
 ${b?'':`<button class="btn" data-act="budget">${ic('wallet')}حدد مصروف الشهر</button>`}
 ${last?`<button class="card last" data-edit="${last.id}">${cir(cat(last.cat))}<span class="g"><span class="soft sm">آخر حاجة · ${ago(last.at)}</span><b dir="auto">${esc(label(last))}</b></span>${money(last.amount)}</button>`:`<button class="card last" data-new>${cir('plus')}<span class="g"><b>سجل أول حاجة</b><span class="soft sm">المبلغ واسمها، وخلاص</span></span></button>`}
 <div class="card facts">${fact('today',money(today),'النهارده')}${b?fact('avg',whole(per),'متاح في اليوم'):fact('wallet',money(spent),'الشهر ده')}${fact('left',`<span class="m">${days}</span>`,'يوم فاضل')}</div>
-${top.length?`<section class="card"><div class="head">${h2('stats','الأكتر صرف')}<button class="lnk" data-go="stats" aria-label="كل الإحصائيات">${ic('next')}</button></div>${top.map(([c,v])=>bar(c,v,mx,spent)).join('')}</section>`:''}</div></div>`};
+${dots(a,z)}
+${top.length?`<section class="card"><div class="head">${h2('stats','مين قضم أكتر')}<button class="lnk" data-go="stats" aria-label="كل الإحصائيات">${ic('next')}</button></div>${top.map(([c,v])=>bar(c,v,mx,spent)).join('')}</section>`:''}</div></div>`};
+// One dot a day, as big as what the day took.
+const dots=(a,z)=>{const n=apart(a,z),v=Array(n).fill(0),d=apart(a,Date.now()),l=inside(a,z);for(const i of l)v[apart(a,i.at)]+=i.amount;const mx=Math.max(...v,1);
+  return l.length?`<section class="card"><div class="head">${h2('cal','أيام الشهر')}<span class="sm soft" id="dr">${whole(sum(l)/(d+1))} في اليوم</span></div><div class="dots31">${v.map((x,i)=>`<button data-dot="${at(a,i)}" data-v="${x}" aria-label="${dayName(at(a,i))}: ${num(x)} ج"${i>d?' disabled':''}><i class="${i===d?'t':x?'':'z'}" style="--d:${x?Math.round(8+18*Math.sqrt(x/mx)):7}px"></i></button>`).join('')}</div></section>`:''};
 const fact=(i,v,t)=>`<div>${cir(i)}<b>${v}</b><span class="soft sm">${t}</span></div>`,h2=(i,t)=>`<h2>${ic(i)}${t}</h2>`;
-const bar=(c,v,mx,all,d='')=>`<button class="cat" data-cat="${c}">${cir(c)}<span class="n">${CN[c]} <span class="soft sm">${Math.round(v/all*100)}%</span>${d}</span>${money(v)}<span class="bar"><i style="width:${Math.max(2,v/mx*100)}%"></i></span></button>`;
+const bar=(c,v,mx,all,d='')=>`<button class="cat" data-cat="${c}">${BITE(v/all,c)}<span class="n">${CN[c]} <span class="soft sm">${Math.round(v/all*100)}%</span>${d}</span>${money(v)}<span class="bar"><i style="width:${Math.max(2,v/mx*100)}%"></i></span></button>`;
 
 /* ---------- list ---------- */
 const months=()=>`<div class="mon"><button data-mon="-1" aria-label="الشهر اللي قبله">${ic('prev')}</button><div><b>${monName(mon)}</b></div><button data-mon="1" aria-label="الشهر اللي بعده"${mon>=now()?' disabled':''}>${ic('next')}</button></div>`;
 const found=()=>{
   const q=norm(find);let l=q?D.items:of(mon);
   if(flt)l=l.filter(i=>cat(i.cat)===flt);if(q)l=l.filter(i=>norm(i.name+' '+CN[cat(i.cat)]).includes(q));
-  if(!l.length)return`<div class="card none">${PURSE('ok')}<b>${q||flt?'مفيش حاجة بالشكل ده':'مفيش مشتريات في الشهر ده'}</b><span class="soft sm">${q?'جرب كلمة أقصر':'زرار + بيسجل أول واحدة'}</span></div>`;
+  if(!l.length)return`<div class="card none">${COIN(1)}<b>${q||flt?'مفيش حاجة بالشكل ده':'مفيش مشتريات في الشهر ده'}</b><span class="soft sm">${q?'جرب كلمة أقصر':'زرار + بيسجل أول واحدة'}</span></div>`;
   const tot={};for(const i of l){const d=day0(i.at);tot[d]=(tot[d]||0)+i.amount}
   let h=`<div class="day"><span>${cnt(l.length)}${q?' في كل الشهور':''}</span>${money(sum(l))}</div>`,cur=0;
   for(const i of l.slice(0,limit)){const d=day0(i.at);if(d!==cur){h+=(cur?'</div>':'')+`<div class="day"><span>${dayName(i.at)}</span>${money(tot[d])}</div><div class="card items">`;cur=d}
@@ -125,23 +129,23 @@ const at=(a,i)=>{const d=new Date(a);d.setDate(d.getDate()+i);return+d};
 const six=()=>Array.from({length:6},(_,i)=>{const k=shift(mon,i-5);return{k,v:sum(of(k)),b:budget(k)}});
 const stats=()=>{
   const l=of(mon),all=sum(l),cur=mon===now(),b=budget(mon),head=`<div class="page"><div class="top"><h1>الإحصائيات</h1></div>${months()}`;
-  if(!l.length)return head+`<div class="card none">${PURSE('ok')}<b>مفيش أرقام للشهر ده</b><span class="soft sm">أول ما تتسجل مشتريات، الإحصائيات بتظهر هنا</span></div></div>`;
+  if(!l.length)return head+`<div class="card none">${COIN(1)}<b>مفيش أرقام للشهر ده</b><span class="soft sm">أول ما تتسجل مشتريات، الإحصائيات بتظهر هنا</span></div></div>`;
   const[a,z]=range(mon),n=cur?apart(a,Date.now())+1:apart(a,z),rank=by(l),[tc,tv]=rank[0];
   // A month still running is compared with the same number of days of the month before.
   const pa=range(shift(mon,-1)),prevL=inside(pa[0],cur?Math.min(pa[1],at(pa[0],n)):pa[1]),prev=Object.fromEntries(by(prevL)),span=cur?'نفس الأيام الشهر اللي فات':'الشهر اللي قبله';
   const diff=(v,p)=>{if(!prevL.length)return'';const d=v-(p||0);return`<span class="d ${Math.abs(d)<100?'':d>0?'more':'less'}" aria-label="${Math.abs(d)<100?'زي':d>0?'أكتر من':'أقل من'} ${span}">${ic(Math.abs(d)<100?'same':d>0?'up':'down')}${Math.abs(d)<100?'':whole(Math.abs(d))}</span>`};
-  const {v}=daily(),mx=Math.max(...v),s=six(),m6=Math.max(...s.map(x=>Math.max(x.v,x.b))),rep={};
+  const {v}=daily(),mx=Math.max(...v),s=six(),rep={};
   for(const i of l){if(!i.name)continue;const k=norm(i.name)||i.name,r=rep[k]=rep[k]||{n:0,v:0,name:i.name,cat:cat(i.cat)};r.n++;r.v+=i.amount}
   const often=Object.values(rep).filter(r=>r.n>1).sort((x,y)=>y.n-x.n||y.v-x.v).slice(0,5),mid=Math.floor(v.length/2);
-  return head+`<div class="card star">${cir(tc)}<div><span class="sm">أكتر حاجة أخدت فلوس</span><b>${CN[tc]}</b><span class="sm">${money(tv)}، يعني ${Math.round(tv/all*100)}% من كل الصرف</span></div></div>
+  return head+`<div class="card star">${BITE(tv/all,tc)}<div><span class="sm">أكبر قضمة</span><b>${CN[tc]}</b><span class="sm">${money(tv)}، يعني ${Math.round(tv/all*100)}% من كل الصرف</span></div></div>
 <div class="card facts">${fact('wallet',money(all),b?Math.round(all/b*100)+'% من المصروف':'الإجمالي')}${fact('avg',whole(all/n),'في اليوم')}${fact('cart',`<span class="m">${l.length}</span>`,'مشتريات')}</div>
-<section class="card">${h2('stats','الفلوس راحت فين')}${prevL.length?`<p class="soft sm cmp">${ic('up')}${ic('down')}عن ${span}</p>`:''}${rank.map(([c,x])=>bar(c,x,tv,all,diff(x,prev[c]))).join('')}</section>
+<section class="card">${h2('stats','مين قضم أكتر')}${prevL.length?`<p class="soft sm cmp">${ic('up')}${ic('down')}عن ${span}</p>`:''}${rank.map(([c,x])=>bar(c,x,tv,all,diff(x,prev[c]))).join('')}</section>
 <section class="card">${h2('cal','يوم بيوم')}<div class="read" id="rd"></div><div class="cols" id="cd">${v.map((x,i)=>`<i><u style="height:${x?Math.max(3,x/mx*100):0}%"></u></i>`).join('')}</div><div class="ax"><span>${dm(a)}</span><span>${dm(at(a,mid))}</span><span>${dm(z-DAY/2)}</span></div></section>
-<section class="card">${h2('six','آخر 6 شهور')}<div class="read" id="r6"></div><div class="cols six" id="c6">${s.map(x=>`<i class="${x.b&&x.v>x.b?'bad':''}"><u style="height:${x.v?Math.max(2,x.v/m6*100):0}%"></u>${x.b&&x.v?`<s style="bottom:${x.b/m6*100}%"></s>`:''}</i>`).join('')}</div><div class="ax six">${s.map(x=>`<span>${AR[+x.k.split('-')[1]-1]}</span>`).join('')}</div>${b?'<div class="key"><s></s>مصروف الشهر</div>':''}</section>
+<section class="card">${h2('six','فضل كام كل شهر')}<div class="read" id="r6"></div><div class="coins" id="c6">${s.map(x=>`<i>${COIN(x.b?Math.max(0,1-x.v/x.b):1,x.b&&x.v>x.b?'over':'ok')}<span>${AR[+x.k.split('-')[1]-1]}</span></i>`).join('')}</div></section>
 ${often.length?`<section class="card">${h2('often','بتتكرر كتير')}${often.map(r=>`<div class="it">${cir(r.cat)}<span class="g"><b dir="auto">${esc(r.name)}</b><span class="soft sm">${count(r.n,'مرة','مرتين','مرات')}</span></span>${money(r.v)}</div>`).join('')}</section>`:''}</div>`};
 const wire=()=>{if(!$('cd'))return;const{a,v}=daily(),s=six();
   const show=()=>{const best=v.indexOf(Math.max(...v)),i=pick<0?best:pick;$('rd').innerHTML=(pick<0?'أعلى يوم: ':'')+`${dayName(at(a,i))} <b>${money(v[i])}</b>`;[...$('cd').children].forEach((e,j)=>e.className=j===i?'on':'')};
-  const show6=()=>{const i=pick6<0?5:pick6,x=s[i];$('r6').innerHTML=`${monName(x.k)} <b>${money(x.v)}</b>`+(x.b&&x.v?(x.v>x.b?`، زيادة ${money(x.v-x.b)}`:`، ${x.k===now()?'فاضل':'اتوفر'} ${money(x.b-x.v)}`):'')};
+  const show6=()=>{const i=pick6<0?5:pick6,x=s[i];[...$('c6').children].forEach((e,j)=>e.className=j===i?'on':'');$('r6').innerHTML=`${monName(x.k)} اتصرف <b>${money(x.v)}</b>`+(x.b&&x.v?(x.v>x.b?`، زيادة ${money(x.v-x.b)}`:`، فاضل ${money(x.b-x.v)}`):'')};
   const track=(id,set)=>{const e=$(id),f=ev=>{if(ev.type==='pointermove'&&!ev.buttons&&ev.pointerType!=='mouse')return;const r=e.getBoundingClientRect(),n=e.children.length;set(Math.max(0,Math.min(n-1,Math.floor((r.right-ev.clientX)/r.width*n))))};e.onpointerdown=e.onpointermove=f};
   track('cd',i=>{if(i!==pick){pick=i;show()}});track('c6',i=>{if(i!==pick6){pick6=i;show6()}});show();show6()};
 
@@ -216,7 +220,7 @@ const act={
     Native.coin();pull();const is=mood(...pace());feel(was!==is&&is!=='ok'&&!(was==='over')?'heavy':'done');
     const say=ed.id?'اتعدلت':was!==is&&is==='over'?'اتسجلت، والمصروف خلص':was!==is&&is==='care'?'اتسجلت، والمصروف بيجري':'اتسجلت '+(i.name||CN[i.cat]);
     if(Q){$('sheet').hidden=true;toast(say);return setTimeout(()=>Native.close(),1100)}
-    closeSheet();toast(say);const p=document.querySelector('.hero .purse');if(p){p.classList.add('eat');setTimeout(()=>p.classList.remove('eat'),520)}},
+    closeSheet();toast(say);const p=document.querySelector('.hero .coin');if(p){p.classList.add('eat');setTimeout(()=>p.classList.remove('eat'),900)}},
   del(){const i=D.items.find(x=>x.id===ed.id);Native.remove(i.id);feel('heavy');pull();closeSheet();toast('اتمسحت',()=>{store(i);refresh()})},
 };
 const pace=()=>{const k=now(),[a,z]=range(k);return[sum(of(k)),budget(k),(Date.now()-a)/(z-a)]};
@@ -227,12 +231,12 @@ window.restored=n=>{feel(n<0?'no':'done');if(n<0)return toast('الملف ده �
 
 /* ---------- first run ---------- */
 const welcome=()=>{const n=wiz.n;
-  const step=[()=>`<h1>أهلًا في Masrofy</h1><p class="soft">مصروف البيت كله في مكان واحد. كل حاجة بتتشتري تتسجل في ثانيتين، والكيس يقول فاضل كام والفلوس راحت فين.</p><button class="btn" data-wiz="1">يلا نبدأ</button><button class="lnk" data-act="load">عندي نسخة احتياطية</button>`,
+  const step=[()=>`<h1>أهلًا في Masrofy</h1><p class="soft">مصروف البيت كله في مكان واحد. كل حاجة بتتشتري تتسجل في ثانيتين، وكل ما تصرف يتقضم من الجنيه حتة. اللي فاضل منه هو اللي فاضل معاك.</p><button class="btn" data-wiz="1">يلا نبدأ</button><button class="lnk" data-act="load">عندي نسخة احتياطية</button>`,
   ()=>`<h1>مصروف البيت كام في الشهر؟</h1><p class="soft">المبلغ الثابت المخصص للبيت. تغييره سهل في أي وقت.</p>${amount('wv',piastres(wiz.fixed))}<button class="btn" data-wiz="2">التالي</button>`,
   ()=>`<h1>الشهر بيبدأ يوم كام؟</h1><p class="soft">لو القبض يوم 25 مثلًا، خليه 25.</p>${dayGrid(wiz.start)}<button class="btn" data-wiz="3">التالي</button>`,
-  ()=>`<h1>كيس صغير فوق الشاشة</h1><p class="soft">زر عائم بيفضل ظاهر فوق أي تطبيق. كل ساعة يفكرك بآخر حاجة اشتريتها، ودوسة عليه تسجل حاجة جديدة.</p>${tried&&!D.overlay?help():''}${D.overlay&&S('bubble')==='1'?`<button class="btn" data-wiz="4">${ic('check')}الزر شغال، ابدأ</button>`:`<button class="btn" data-act="wb">تشغيل الزر العائم</button><button class="lnk" data-wiz="4">مش دلوقتي</button>`}`][n];
+  ()=>`<h1>الجنيه فوق الشاشة</h1><p class="soft">زر عائم بيفضل ظاهر فوق أي تطبيق. كل ساعة يفكرك بآخر حاجة اشتريتها، ودوسة عليه تسجل حاجة جديدة.</p>${tried&&!D.overlay?help():''}${D.overlay&&S('bubble')==='1'?`<button class="btn" data-wiz="4">${ic('check')}الزر شغال، ابدأ</button>`:`<button class="btn" data-act="wb">تشغيل الزر العائم</button><button class="lnk" data-wiz="4">مش دلوقتي</button>`}`][n];
   const f=$('wv')&&document.activeElement===$('wv');
-  $('app').innerHTML=`<div class="wiz"><div class="hero">${TOWN}${PURSE('ok')}</div><div class="body"><div class="dots">${[0,1,2,3].map(i=>`<i class="${i===n?'on':''}"></i>`).join('')}</div>${step()}</div></div>`;
+  $('app').innerHTML=`<div class="wiz"><div class="hero">${HILLS}${COIN([1,1,.8,.6][n])}</div><div class="body"><div class="dots">${[0,1,2,3].map(i=>`<i class="${i===n?'on':''}"></i>`).join('')}</div>${step()}</div></div>`;
   if(n===1){$('wv').oninput=e=>{typed(e.target);wiz.fixed=e.target.value};$('wv').onkeydown=e=>{if(e.key==='Enter')next(2)};if(f)$('wv').focus()}};
 act.wb=()=>{tried=true;Native.bubble(true)};
 const next=n=>{if(n===2&&!piastres(wiz.fixed))return shake('wv');if(n===4)feel('done');
@@ -249,6 +253,7 @@ document.addEventListener('click',e=>{
   if('new'in d){return openSheet()}
   if(d.edit)return openSheet(d.edit);
   if(d.wiz)return next(+d.wiz);
+  if(d.dot){for(const x of b.parentElement.children)x.classList.toggle('on',x===b);$('dr').innerHTML=dayName(+d.dot)+' '+money(+d.v);return}
   if(d.mon){mon=shift(mon,+d.mon);pick=pick6=-1;limit=80;return draw()}
   if(d.cat){if(tab==='home')mon=now();flt=d.cat;find='';return go('list')}
   if('flt'in d){flt=d.flt;limit=80;const x=document.querySelector('.flt').scrollLeft;draw();const f=document.querySelector('.flt');if(f)f.scrollLeft=x;return}
@@ -264,7 +269,7 @@ $('defs').innerHTML=ICONS;
 pull();draw();
 if(Q)openSheet();
 else{
-  const s=document.createElement('div');s.id='spl';s.innerHTML=`<div>${PURSE('ok')}<span>Masrofy</span></div>`;document.body.append(s);
+  const s=document.createElement('div');s.id='spl';s.innerHTML=`<div>${COIN(1)}<span>Masrofy</span></div>`;document.body.append(s);
   const out=()=>{s.className='out';setTimeout(()=>s.remove(),300)};s.onclick=out;setTimeout(out,matchMedia('(prefers-reduced-motion:reduce)').matches?400:1500);
 }
 // The clock moves on while the app stays open.

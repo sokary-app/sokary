@@ -37,6 +37,9 @@ const seed=()=>{const names=[['لبن','groc',45],['عيش فينو','bread',20]
   await p.click('.add');await p.fill('#av','6000');await feels('heavy',()=>p.click('[data-act="ok"]'));
   await p.click('#nav [data-go="home"]');await p.click('.last');await feels('heavy',()=>p.click('[data-act="del"]'));await feels('done',()=>p.click('#toast button'));
   await p.click('#nav [data-go="set"]');await feels('off',()=>p.click('[data-sw="sound"]'));await feels('on',()=>p.click('[data-sw="sound"]'));await feels('',()=>p.click('[data-seg="look"][data-v="night"]'));await feels('',()=>p.click('[data-act="start"]'));await feels('',()=>p.click('[data-day="5"]'));await p.click('[data-act="budget"]');await p.fill('#bv','');await feels('',()=>p.click('[data-act="budgetOk"]'));await p.fill('#bv','7500');await feels('',()=>p.click('[data-act="budgetOk"]'));
+  // a day's dot, and the coin's size at both ends
+  p=await open(seed());await p.click('[data-dot]:not([disabled])');assert((await p.innerText('#dr')).includes('1 ديسمبر'));
+  assert(await p.evaluate(()=>cutAt(.5)>99.9&&cutAt(.5)<100.1&&cutAt(.25)>cutAt(.75)));
   // a full history
   p=await open(seed());await shot(p,'home');const total=await p.evaluate(()=>{const a=+new Date(2026,11,1);return st.items.filter(i=>i.at>=a).reduce((n,i)=>n+i.amount,0)});
   await p.click('[data-go="stats"]');assert.equal(await p.evaluate(()=>sum(by(of(mon)).map(x=>({amount:x[1]})))),total);await p.screenshot({path:out+'/stats.png',fullPage:true});
