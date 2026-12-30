@@ -29,6 +29,14 @@ const seed=()=>{const names=[['لبن','groc',45],['عيش فينو','bread',20]
   await p.click('.add');await p.fill('#av','10');await p.fill('#nv','<img src=x onerror=alert(1)>');await p.click('[data-date="1"]');await p.click('[data-act="ok"]');assert.equal(await p.locator('#app img').count(),0);
   await p.click('.last');await p.clock.runFor(100);await p.click('[data-act="del"]');assert.equal(await p.evaluate(()=>st.items.length),1);await p.click('#toast button');assert.equal(await p.evaluate(()=>st.items.length),2);
   await p.click('.add');await p.fill('#av','9000');await p.click('[data-act="ok"]');assert(await p.locator('.home.over').count());await p.clock.runFor(3000);await shot(p,'over');
+  // touch feedback: one per press, and the right one
+  p=await open(seed());const felt=async f=>{await p.evaluate(()=>{calls.length=0});await f();return p.evaluate(()=>calls.filter(c=>c[0]==='feel').map(c=>c[1]).join())};
+  const feels=async(want,f)=>assert.equal(await felt(f),want);
+  await feels('',()=>p.click('#nav [data-go="home"]'));await feels('tap',()=>p.click('#nav [data-go="stats"]'));await feels('pick',()=>p.click('[data-mon="-1"]'));
+  await feels('tap',()=>p.click('.add'));await feels('no',()=>p.click('[data-act="ok"]'));await feels('pick',()=>p.click('[data-pick="veg"]'));await feels('',()=>p.click('[data-pick="veg"]'));await p.fill('#av','5');await feels('done',()=>p.click('[data-act="ok"]'));
+  await p.click('.add');await p.fill('#av','6000');await feels('heavy',()=>p.click('[data-act="ok"]'));
+  await p.click('#nav [data-go="home"]');await p.click('.last');await feels('heavy',()=>p.click('[data-act="del"]'));await feels('done',()=>p.click('#toast button'));
+  await p.click('#nav [data-go="set"]');await feels('off',()=>p.click('[data-sw="sound"]'));await feels('on',()=>p.click('[data-sw="sound"]'));await feels('pick',()=>p.click('[data-seg="look"][data-v="night"]'));await p.click('[data-act="budget"]');await p.fill('#bv','7500');await feels('done',()=>p.click('[data-act="budgetOk"]'));
   // a full history
   p=await open(seed());await shot(p,'home');const total=await p.evaluate(()=>{const a=+new Date(2026,11,1);return st.items.filter(i=>i.at>=a).reduce((n,i)=>n+i.amount,0)});
   await p.click('[data-go="stats"]');assert.equal(await p.evaluate(()=>sum(by(of(mon)).map(x=>({amount:x[1]})))),total);await p.screenshot({path:out+'/stats.png',fullPage:true});

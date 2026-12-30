@@ -14,7 +14,6 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
-import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -252,8 +251,8 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void coin() { if (store.on("sound", true)) sounds.play(coin, .7f, .7f, 1, 0, 1); }
 
-        @JavascriptInterface public void tick() {
-            runOnUiThread(() -> web.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY));
+        @JavascriptInterface public void feel(String kind) {
+            runOnUiThread(() -> Feel.play(web, kind));
         }
 
         /** Focus set by the page alone does not raise the keyboard. */

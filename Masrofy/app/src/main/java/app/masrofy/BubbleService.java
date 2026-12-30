@@ -26,7 +26,6 @@ import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
@@ -153,7 +152,10 @@ public final class BubbleService extends Service {
         ball.setContentDescription("سجل حاجة في Masrofy");
         ball.setElevation(dp(6));
         ball.setOnTouchListener(new Drag());
-        ball.setOnClickListener(v -> startActivity(new Intent(this, QuickActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
+        ball.setOnClickListener(v -> {
+            Feel.play(v, "tap");
+            startActivity(new Intent(this, QuickActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        });
         ballAt = at(dp(64), dp(64));
 
         Typeface face = Typeface.create("sans-serif-medium", Typeface.NORMAL);
@@ -171,7 +173,7 @@ public final class BubbleService extends Service {
         says.addView(line1);
         says.addView(line2);
         for (TextView t : new TextView[]{line1, line2}) { t.setTextDirection(View.TEXT_DIRECTION_RTL); t.setMaxWidth(dp(230)); }
-        says.setOnClickListener(v -> { hush(); startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); });
+        says.setOnClickListener(v -> { Feel.play(v, "tap"); hush(); startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); });
         says.setVisibility(View.GONE);
         saysAt = at(-2, -2);
 
@@ -303,7 +305,7 @@ public final class BubbleService extends Service {
                     if (e.getActionMasked() == MotionEvent.ACTION_UP) follow(v, e);
                     v.animate().scaleX(1).scaleY(1).setDuration(120).start();
                     bin.setVisibility(View.GONE);
-                    if (moving && onBin) { store.put("bubble", "0"); stopSelf(); return true; }
+                    if (moving && onBin) { Feel.play(v, "heavy"); store.put("bubble", "0"); stopSelf(); return true; }
                     if (moving) settle();
                     else if (e.getActionMasked() == MotionEvent.ACTION_UP) v.performClick();
                     return true;
@@ -313,7 +315,7 @@ public final class BubbleService extends Service {
         private void follow(View v, MotionEvent e) {
             float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
             if (!moving && Math.hypot(dx, dy) < ViewConfiguration.get(BubbleService.this).getScaledTouchSlop()) return;
-            if (!moving) { moving = true; hush(); bin.setVisibility(View.VISIBLE); }
+            if (!moving) { moving = true; Feel.play(v, "pick"); hush(); bin.setVisibility(View.VISIBLE); }
             ballAt.x = fromX + Math.round(dx);
             ballAt.y = fromY + Math.round(dy);
             wm.updateViewLayout(ball, ballAt);
@@ -321,7 +323,7 @@ public final class BubbleService extends Service {
             if (near == onBin) return;
             onBin = near;
             bin.animate().scaleX(near ? 1f : .82f).scaleY(near ? 1f : .82f).setDuration(120).start();
-            v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+            Feel.play(v, near ? "tap" : "pick");
         }
     }
 

@@ -59,9 +59,17 @@ const digits=s=>String(s).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/[
 const piastres=s=>{const v=digits(s);if(!/^(\d+\.?\d*|\.\d+)$/.test(v))return 0;const n=Math.round(parseFloat(v)*100);return n>0&&n<=MAX?n:0};
 const typed=e=>{const v=digits(e.value).replace(/[^\d.]/g,'');const[a,...b]=v.split('.');const w=a.slice(0,8)+(b.length?'.'+b.join('').slice(0,2):'');if(w!==e.value)e.value=w};
 
+/* ---------- touch feedback ---------- */
+// The sensations are listed in Feel.java. A press gives exactly one: these actions give their own when their outcome is known.
+const feel=k=>Native.feel(k),OWN=['ok','del','budgetOk','dateOk'];
+const press=b=>{const d=b.dataset;
+  if(b.getAttribute('aria-pressed')==='true'||b.hasAttribute('aria-current')||OWN.includes(d.act)||d.wiz||d.sw)return;
+  if(['mon','flt','pick','idea','date','day','seg'].some(k=>k in d))feel('pick');
+  else if(Object.keys(d).length)feel('tap')};
+
 /* ---------- shell ---------- */
 let tT;
-window.toast=(t,undo)=>{const e=$('toast');e.innerHTML=`<span>${esc(t)}</span>`+(undo?'<button>رجّعها</button>':'');if(undo)e.lastChild.onclick=()=>{e.className='';undo()};e.className='on';clearTimeout(tT);tT=setTimeout(()=>e.className='',undo?5500:2600)};
+window.toast=(t,undo)=>{const e=$('toast');e.innerHTML=`<span>${esc(t)}</span>`+(undo?'<button>رجّعها</button>':'');if(undo)e.lastChild.onclick=()=>{e.className='';feel('done');undo()};e.className='on';clearTimeout(tT);tT=setTimeout(()=>e.className='',undo?5500:2600)};
 window.setInsets=(t,r,b,l,k)=>{for(const[n,v]of[['t',t],['r',r],['b',k?0:b],['l',l],['k',k]])R.style.setProperty('--i'+n,v+'px');if(k)setTimeout(()=>{const a=document.activeElement;if(a&&a.tagName==='INPUT')a.scrollIntoView({block:'nearest'})},60)};
 const night=()=>{const l=S('look','auto');return l==='night'||(l==='auto'&&!!D.dark)};
 const bars=()=>{const n=night();Native.bars(!n&&!Q&&$('sheet').hidden&&$('pop').hidden,!n&&!(tab==='home'&&!wiz&&$('sheet').hidden&&$('pop').hidden))};
@@ -137,7 +145,7 @@ const wire=()=>{if(!$('cd'))return;const{a,v}=daily(),s=six();
   const show=()=>{const best=v.indexOf(Math.max(...v)),i=pick<0?best:pick;$('rd').innerHTML=(pick<0?'أعلى يوم: ':'')+`${dayName(at(a,i))} <b>${money(v[i])}</b>`;[...$('cd').children].forEach((e,j)=>e.className=j===i?'on':'')};
   const show6=()=>{const i=pick6<0?5:pick6,x=s[i];$('r6').innerHTML=`${monName(x.k)} <b>${money(x.v)}</b>`+(x.b&&x.v?(x.v>x.b?`، زيادة ${money(x.v-x.b)}`:`، ${x.k===now()?'فاضل':'اتوفر'} ${money(x.b-x.v)}`):'')};
   const track=(id,set)=>{const e=$(id),f=ev=>{if(ev.type==='pointermove'&&!ev.buttons&&ev.pointerType!=='mouse')return;const r=e.getBoundingClientRect(),n=e.children.length;set(Math.max(0,Math.min(n-1,Math.floor((r.right-ev.clientX)/r.width*n))))};e.onpointerdown=e.onpointermove=f};
-  track('cd',i=>{if(i!==pick){pick=i;show()}});track('c6',i=>{if(i!==pick6){pick6=i;show6()}});show();show6()};
+  track('cd',i=>{if(i!==pick){pick=i;feel('pick');show()}});track('c6',i=>{if(i!==pick6){pick6=i;feel('pick');show6()}});show();show6()};
 
 /* ---------- settings ---------- */
 const sw=(k,on,icon,t,s)=>`<button class="row" role="switch" aria-checked="${on}" data-sw="${k}">${cir(icon)}<span class="g"><b>${t}</b>${s?`<span class="soft sm">${s}</span>`:''}</span><span class="sw"><i></i></span></button>`;
@@ -149,7 +157,7 @@ const set=()=>{const on=S('bubble')==='1'&&D.overlay,b=budget(now());
   return`<div class="page"><div class="top"><h1>الضبط</h1></div>
 <p class="gt">المصروف</p><div class="card set">${row('budget','wallet','مصروف البيت الشهري','ثابت كل شهر لحد ما يتغير',b?money(b):'حدده')}${row('start','cal','بداية الشهر','زي يوم القبض','يوم '+start())}</div>
 <p class="gt">الزر العائم</p><div class="card set">${sw('bubble',on,'bubble','الزر العائم','تسجيل من فوق أي تطبيق')}${help()}${on?`<div class="row" style="min-height:48px">${cir('clock')}<span class="g"><b>يفكرني بآخر حاجة كل</b></span></div>${seg('every',[['30','نص ساعة'],['60','ساعة'],['180','3 ساعات'],['0','ساكت']],S('every','60'))}${sw('hide',S('hide')==='1','hide','إخفاء المبالغ','الزر يقول الاسم من غير فلوس')}`:''}</div>
-<p class="gt">الشكل والصوت</p><div class="card set"><div class="row" style="min-height:48px;border:0">${cir('look')}<span class="g"><b>المظهر</b></span></div>${seg('look',[['auto','زي الموبايل'],['day','فاتح'],['night','غامق']],S('look','auto'))}${sw('sound',S('sound','1')==='1','sound','صوت العملة','مع كل تسجيل')}</div>
+<p class="gt">الشكل والصوت واللمس</p><div class="card set"><div class="row" style="min-height:48px;border:0">${cir('look')}<span class="g"><b>المظهر</b></span></div>${seg('look',[['auto','زي الموبايل'],['day','فاتح'],['night','غامق']],S('look','auto'))}${sw('sound',S('sound','1')==='1','sound','صوت العملة','مع كل تسجيل')}${sw('feel',S('feel','1')==='1','feel','الاهتزاز مع اللمس','نقرة مختلفة لكل حركة')}</div>
 <p class="gt">البيانات</p><div class="card set">${row('save','save','حفظ نسخة احتياطية',S('backup')?'آخر نسخة '+dayName(+S('backup')):'لسه مفيش نسخة')}${row('load','load','استرجاع نسخة','بتتضاف على الموجود')}${row('csv','table','تصدير لـ Excel','كل المشتريات في جدول')}</div>
 <p class="soft sm" style="text-align:center">Masrofy ${esc(D.version||'')}<br>كل البيانات على الموبايل ده بس. التطبيق مش بيستخدم الإنترنت.</p></div>`};
 
@@ -158,7 +166,7 @@ const pop=(h,focus)=>{$('pop').innerHTML=`<div class="sh" role="dialog" aria-mod
 const closePop=()=>{$('pop').hidden=true;$('pop').innerHTML='';bars()};
 const title=t=>`<div class="sb"><h2>${t}</h2><button data-act="shut" aria-label="قفل">${ic('x')}</button></div>`;
 const amount=(id,v)=>`<label class="amt"><span>ج</span><input id="${id}" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="المبلغ" enterkeyhint="done" value="${v?v/100:''}"></label>`;
-const shake=id=>{const e=$(id).parentElement;e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake');$(id).focus()};
+const shake=id=>{const e=$(id).parentElement;e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake');feel('no');$(id).focus()};
 const askBudget=()=>{pop(title('مصروف البيت الشهري')+`${amount('bv',budget(now()))}<p class="soft sm">بيتحسب من الشهر ده وطالع. الشهور اللي فاتت بتفضل زي ما هي.</p><button class="btn" data-act="budgetOk">${ic('check')}حفظ</button>`,'bv');$('bv').oninput=e=>typed(e.target);$('bv').onkeydown=e=>{if(e.key==='Enter')act.budgetOk()}};
 const dayGrid=v=>`<div class="days">${Array.from({length:28},(_,i)=>`<button data-day="${i+1}" aria-pressed="${v===i+1}">${i+1}</button>`).join('')}</div>`;
 
@@ -187,7 +195,7 @@ const store=i=>Native.save(JSON.stringify(i));
 /* ---------- actions ---------- */
 const act={
   budget:askBudget,shut:()=>closePop(),
-  budgetOk(){const v=piastres($('bv').value);if(!v)return shake('bv');Native.budget(now(),v);closePop();refresh();toast('المصروف اتحفظ')},
+  budgetOk(){const v=piastres($('bv').value);if(!v)return shake('bv');Native.budget(now(),v);feel('done');closePop();refresh();toast('المصروف اتحفظ')},
   start(){pop(title('الشهر بيبدأ يوم كام؟')+`<p class="soft sm">المصروف والإحصائيات بيتحسبوا من اليوم ده لنفس اليوم من الشهر اللي بعده.</p>${dayGrid(start())}`)},
   app:()=>Native.appSettings(),
   more(){limit+=200;$('found').innerHTML=found()},
@@ -199,24 +207,24 @@ const act={
     Native.saveFile('Masrofy-'+stamp()+'.csv','text/csv','\ufeff'+['التاريخ,الاسم,النوع,المبلغ',...t].join('\r\n'));wrote='csv'},
   cancel:()=>closeSheet(),full:()=>Native.openApp(),
   date(){const x=new Date(),v=new Date(ed.date),f=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;pop(title('يوم إيه؟')+`<input class="fld" type="date" id="dv" max="${f(x)}" value="${f(v)}"><button class="btn" data-act="dateOk">${ic('check')}تمام</button>`)},
-  dateOk(){const[y,m,d]=$('dv').value.split('-').map(Number),t=+new Date(y,m-1,d);if(!t||y<2000||t>Date.now())return shake('dv');ed.date=t;closePop();dates()},
+  dateOk(){const[y,m,d]=$('dv').value.split('-').map(Number),t=+new Date(y,m-1,d);if(!t||y<2000||t>Date.now())return shake('dv');ed.date=t;feel('pick');closePop();dates()},
   ok(){
     if(ed.busy)return;const v=piastres($('av').value);
     if(!v){$('ae').textContent=$('av').value?'المبلغ ده مش مظبوط':'اكتب المبلغ الأول';$('ae').hidden=false;return shake('av')}
     const t=Date.now(),today=!apart(ed.date,t),same=ed.id&&!apart(ed.date,ed.at),i={id:ed.id||t.toString(36)+Math.random().toString(36).slice(2,8),amount:v,name:$('nv').value.replace(/\s+/g,' ').trim(),cat:ed.cat||'other',at:same?ed.at:today?t:ed.date+432e5};
     const was=mood(...pace());ed.busy=true;
-    if(!store(i)){ed.busy=false;return toast('متسجلتش، جرب تاني')}
-    Native.coin();Native.tick();pull();const is=mood(...pace());
+    if(!store(i)){ed.busy=false;feel('no');return toast('متسجلتش، جرب تاني')}
+    Native.coin();pull();const is=mood(...pace());feel(was!==is&&is!=='ok'&&!(was==='over')?'heavy':'done');
     const say=ed.id?'اتعدلت':was!==is&&is==='over'?'اتسجلت، والمصروف خلص':was!==is&&is==='care'?'اتسجلت، والمصروف بيجري':'اتسجلت '+(i.name||CN[i.cat]);
     if(Q){$('sheet').hidden=true;toast(say);return setTimeout(()=>Native.close(),1100)}
     closeSheet();toast(say);const p=document.querySelector('.hero .purse');if(p){p.classList.add('eat');setTimeout(()=>p.classList.remove('eat'),520)}},
-  del(){const i=D.items.find(x=>x.id===ed.id);Native.remove(i.id);pull();closeSheet();Native.tick();toast('اتمسحت',()=>{store(i);refresh()})},
+  del(){const i=D.items.find(x=>x.id===ed.id);Native.remove(i.id);feel('heavy');pull();closeSheet();toast('اتمسحت',()=>{store(i);refresh()})},
 };
 const pace=()=>{const k=now(),[a,z]=range(k);return[sum(of(k)),budget(k),(Date.now()-a)/(z-a)]};
 const stamp=()=>{const d=new Date();return`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`};
 let wrote='';
-window.fileSaved=ok=>{if(ok&&wrote==='backup')Native.put('backup',String(Date.now()));refresh();toast(ok?'الملف اتحفظ':'الملف متحفظش، جرب مكان تاني')};
-window.restored=n=>{if(n<0)return toast('الملف ده مش نسخة Masrofy سليمة');if(wiz&&n>=0){Native.put('done','1');wiz=null}refresh();toast('النسخة رجعت: '+cnt(n))};
+window.fileSaved=ok=>{feel(ok?'done':'no');if(ok&&wrote==='backup')Native.put('backup',String(Date.now()));refresh();toast(ok?'الملف اتحفظ':'الملف متحفظش، جرب مكان تاني')};
+window.restored=n=>{feel(n<0?'no':'done');if(n<0)return toast('الملف ده مش نسخة Masrofy سليمة');if(wiz&&n>=0){Native.put('done','1');wiz=null}refresh();toast('النسخة رجعت: '+cnt(n))};
 
 /* ---------- first run ---------- */
 const welcome=()=>{const n=wiz.n;
@@ -228,29 +236,29 @@ const welcome=()=>{const n=wiz.n;
   $('app').innerHTML=`<div class="wiz"><div class="hero">${TOWN}${PURSE('ok')}</div><div class="body"><div class="dots">${[0,1,2,3].map(i=>`<i class="${i===n?'on':''}"></i>`).join('')}</div>${step()}</div></div>`;
   if(n===1){$('wv').oninput=e=>{typed(e.target);wiz.fixed=e.target.value};$('wv').onkeydown=e=>{if(e.key==='Enter')next(2)};if(f)$('wv').focus()}};
 act.wb=()=>{tried=true;Native.bubble(true)};
-const next=n=>{if(n===2&&!piastres(wiz.fixed))return shake('wv');
+const next=n=>{if(n===2&&!piastres(wiz.fixed))return shake('wv');feel(n===4?'done':'tap');
   if(n===4){Native.put('start',String(wiz.start));pull();Native.budget(now(),piastres(wiz.fixed));Native.put('done','1');wiz=null;tab='home';refresh();return toast('جاهز. زرار + بيسجل أول حاجة')}
   wiz.n=n;draw();if(n===1){$('wv').focus();Native.keyboard()}};
 
 /* ---------- taps ---------- */
 document.addEventListener('click',e=>{
-  if(e.target===$('pop'))return closePop();
-  if(e.target===$('sheet')){if(Q||!$('av').value&&!$('nv').value||ed.id)closeSheet();return}
-  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(e.target===$('pop')){feel('tap');return closePop()}
+  if(e.target===$('sheet')){if(Q||!$('av').value&&!$('nv').value||ed.id){feel('tap');closeSheet()}return}
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;press(b);
   if(d.act){act[d.act]();return}
-  if(d.go){go(d.go);return Native.tick()}
-  if('new'in d){Native.tick();return openSheet()}
+  if(d.go)return go(d.go);
+  if('new'in d){return openSheet()}
   if(d.edit)return openSheet(d.edit);
   if(d.wiz)return next(+d.wiz);
   if(d.mon){mon=shift(mon,+d.mon);pick=pick6=-1;limit=80;return draw()}
   if(d.cat){if(tab==='home')mon=now();flt=d.cat;find='';return go('list')}
   if('flt'in d){flt=d.flt;limit=80;const x=document.querySelector('.flt').scrollLeft;draw();const f=document.querySelector('.flt');if(f)f.scrollLeft=x;return}
-  if(d.pick){ed.own=true;ed.cat=d.pick;Native.tick();return cats(false)}
+  if(d.pick){ed.own=true;ed.cat=d.pick;return cats(false)}
   if(d.idea){const i=D.items.find(x=>x.id===d.idea);$('nv').value=i.name;if(!$('av').value)$('av').value=i.amount/100;ed.cat=cat(i.cat);$('ae').hidden=true;chips();return cats(true)}
   if(d.date){const t=new Date();t.setDate(t.getDate()-+d.date);ed.date=day0(+t);return dates()}
-  if(d.day){Native.tick();if(wiz){wiz.start=+d.day;return draw()}Native.put('start',d.day);mon='';closePop();refresh();return toast('الشهر بيبدأ يوم '+d.day)}
-  if(d.sw){Native.tick();const on=b.getAttribute('aria-checked')==='true';if(d.sw==='bubble'){tried=!on;Native.bubble(!on);return}Native.put(d.sw,on?'0':'1');return refresh()}
-  if(d.seg){Native.tick();Native.put(d.seg,d.v);return refresh()}
+  if(d.day){if(wiz){wiz.start=+d.day;return draw()}Native.put('start',d.day);mon='';closePop();refresh();return toast('الشهر بيبدأ يوم '+d.day)}
+  if(d.sw){const on=b.getAttribute('aria-checked')==='true';if(d.sw==='bubble'){feel(on?'off':'on');tried=!on;Native.bubble(!on);return}Native.put(d.sw,on?'0':'1');feel(on?'off':'on');return refresh()}
+  if(d.seg){Native.put(d.seg,d.v);return refresh()}
 });
 
 $('defs').innerHTML=ICONS;
