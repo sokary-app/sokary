@@ -1,10 +1,10 @@
 {
- "code": 52,
- "name": "7.3",
+ "code": 53,
+ "name": "7.4",
  "sdk": 26,
- "file": "Sokary-7.3.apk",
+ "file": "Sokary-7.4.apk",
  "size": 895704,
- "sha256": "c0f30096ba30d797902d522feba49f79841f87090fc54d4c0dc3903048bbc0e0",
- "ar": "- علامة جديدة لصفحة «عام»\n- تظبيط شكل صفحة الضبط",
- "en": "- A new icon for “General”\n- A tidier settings page"
+ "sha256": "6dd24aa783045b48e588fc2f05c0e20e3b7bfc725ad4484d59186f0b499a95c1",
+ "ar": "- الشخصية بتقولك لما يكون فيه تحديث جديد",
+ "en": "- The character tells you when there is a new update"
 }
