@@ -1,10 +1,10 @@
 {
- "code": 53,
- "name": "7.4",
+ "code": 58,
+ "name": "7.9",
  "sdk": 26,
- "file": "Sokary-7.4.apk",
- "size": 895704,
- "sha256": "6dd24aa783045b48e588fc2f05c0e20e3b7bfc725ad4484d59186f0b499a95c1",
- "ar": "- الشخصية بتقولك لما يكون فيه تحديث جديد",
- "en": "- The character tells you when there is a new update"
+ "file": "Sokary-7.9.apk",
+ "size": 981782,
+ "sha256": "8d55a0deced4d0063b359196efc138452f97558e83dbd0792db5c76d1c5098cd",
+ "ar": "- التطبيق بقى يشتغل على الموبايلات والتابلت القديمة\n- صوت قطرة ميّه في بداية التطبيق\n- لون جديد لصفحة «عام»",
+ "en": "- Sokary now works on older phones and tablets\n- A water drop sound at the start\n- A new colour for “General”"
 }
