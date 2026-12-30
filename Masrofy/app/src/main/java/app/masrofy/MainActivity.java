@@ -135,7 +135,7 @@ public class MainActivity extends Activity {
         js("refresh()");
     }
 
-    /** The notice that keeps the purse alive is optional to show, so a refusal changes nothing. */
+    /** The notice that keeps the house alive is optional to show, so a refusal changes nothing. */
     private void bubbleOn() {
         store.put("bubble", "1");
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)

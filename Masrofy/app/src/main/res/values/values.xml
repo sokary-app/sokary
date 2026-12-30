@@ -1,9 +1,9 @@
 <resources>
     <string name="add">سجل حاجة</string>
-    <color name="sky">#E5E3FF</color>
-    <color name="brand">#4B3BD6</color>
+    <color name="sky">#FF9D6B</color>
+    <color name="brand">#D8432F</color>
     <style name="App" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/brand</item>
+        <item name="android:windowBackground">@color/sky</item>
         <item name="android:colorAccent">@color/brand</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>

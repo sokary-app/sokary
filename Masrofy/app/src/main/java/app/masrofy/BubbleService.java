@@ -12,7 +12,6 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
 import android.content.res.Configuration;
-import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.Point;
 import android.graphics.Typeface;
@@ -35,12 +34,12 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** The floating purse. Every so often it says what was bought last; a tap records something new. */
+/** The floating house. Every so often it says what was bought last; a tap records something new. */
 public final class BubbleService extends Service {
     private static final String CHANNEL = "bubble";
     private static final long SPEAK_MS = 7000;
     private static BubbleService live;
-    /** How many of our own screens are open. The purse steps aside for them. */
+    /** How many of our own screens are open. The house steps aside for them. */
     private static int covered;
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -59,7 +58,7 @@ public final class BubbleService extends Service {
         @Override public void onReceive(Context c, Intent i) { schedule(); }
     };
 
-    /** Starts, stops or repaints the coin to match the settings. */
+    /** Starts, stops or repaints the house to match the settings. */
     static void sync(Context c) {
         Context app = c.getApplicationContext();
         new Handler(Looper.getMainLooper()).post(() -> {
@@ -116,13 +115,13 @@ public final class BubbleService extends Service {
     }
 
     private void foreground() {
-        NotificationChannel ch = new NotificationChannel(CHANNEL, "الزر العائم", NotificationManager.IMPORTANCE_MIN);
+        NotificationChannel ch = new NotificationChannel(CHANNEL, "البيت العائم", NotificationManager.IMPORTANCE_MIN);
         ch.setShowBadge(false);
         getSystemService(NotificationManager.class).createNotificationChannel(ch);
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         PendingIntent add = PendingIntent.getActivity(this, 1, new Intent(this, QuickActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE);
         Notification n = new Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_mono).setColor(getColor(R.color.brand))
-                .setContentTitle("Masrofy شغال").setContentText("الزر العائم جاهز للتسجيل").setContentIntent(open).setOngoing(true)
+                .setContentTitle("Masrofy شغال").setContentText("البيت العائم جاهز للتسجيل").setContentIntent(open).setOngoing(true)
                 .addAction(new Notification.Action.Builder(null, getString(R.string.add), add).build()).build();
         if (Build.VERSION.SDK_INT >= 34) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
         else startForeground(1, n);
@@ -220,18 +219,17 @@ public final class BubbleService extends Service {
 
     private void paint() {
         Store.Month m = store.month();
-        String mood = Store.mood(m);
-        ball.setImageDrawable(new Coin(m.budget > 0 ? (m.budget - m.spent) / (float) m.budget : 1, mood));
+        ball.setImageDrawable(new House(m.budget > 0 ? (m.budget - m.spent) / (float) m.budget : 1));
         String look = store.setting("look", "auto");
         boolean dark = look.equals("night") || look.equals("auto")
                 && (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         GradientDrawable card = new GradientDrawable();
-        card.setColor(dark ? 0xFF211B54 : Color.WHITE);
-        card.setStroke(dp(1), dark ? 0xFF352E72 : 0xFFDCD9FB);
+        card.setColor(dark ? 0xFF3B3F78 : 0xFFFFF0DC);
+        card.setStroke(dp(1), dark ? 0xFF565B9C : 0xFFF3D8B8);
         card.setCornerRadius(dp(22));
         says.setBackground(card);
-        line1.setTextColor(dark ? 0xFFF0EFFF : 0xFF1B154D);
-        line2.setTextColor(dark ? 0xFFB9B4E6 : 0xFF5B5688);
+        line1.setTextColor(dark ? 0xFFF3F1FF : 0xFF3B1420);
+        line2.setTextColor(dark ? 0xFFC9CBEE : 0xFF8A4A2C);
     }
 
     /** Waits only while the screen is on; a dark screen has nobody to talk to. */
@@ -250,14 +248,14 @@ public final class BubbleService extends Service {
         Store.Last last = store.last();
         if (last == null) {
             line1.setText("لسه مفيش مشتريات متسجلة");
-            line2.setText("دوسة على الجنيه تسجل أول حاجة");
+            line2.setText("دوسة على البيت تسجل أول حاجة");
         } else {
             String name = last.name.isEmpty() ? Store.category(last.cat) : last.name;
-            // The isolates keep an English name or a number from reordering the Arabic around it.
-            line1.setText("آخر حاجة: \u2068" + name + "\u2069" + (hide ? "" : " بـ \u2068" + Store.money(last.amount) + "\u2069"));
+            // The isolate keeps an English name from reordering the Arabic around it.
+            line1.setText("آخر حاجة: \u2068" + name + "\u2069" + (hide ? "" : " بـ " + Store.money(last.amount)));
             Store.Month m = store.month();
-            String rest = hide || m.budget <= 0 ? "" : m.spent > m.budget ? " · زيادة \u2068" + Store.money(m.spent - m.budget) + "\u2069"
-                    : " · فاضل \u2068" + Store.money(m.budget - m.spent) + "\u2069";
+            String rest = hide || m.budget <= 0 ? "" : m.spent > m.budget ? " · زيادة " + Store.money(m.spent - m.budget)
+                    : " · فاضل " + Store.money(m.budget - m.spent);
             line2.setText(Store.ago(last.at) + rest);
         }
         paint();
