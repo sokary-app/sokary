@@ -34,7 +34,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** The floating house. Every so often it says what was bought last; a tap records something new. */
+/** The floating eyes of the house. Every so often it says what was bought last; a tap records something new. */
 public final class BubbleService extends Service {
     private static final String CHANNEL = "bubble";
     private static final long SPEAK_MS = 7000;
@@ -115,13 +115,13 @@ public final class BubbleService extends Service {
     }
 
     private void foreground() {
-        NotificationChannel ch = new NotificationChannel(CHANNEL, "البيت العائم", NotificationManager.IMPORTANCE_MIN);
+        NotificationChannel ch = new NotificationChannel(CHANNEL, "الزر العائم", NotificationManager.IMPORTANCE_MIN);
         ch.setShowBadge(false);
         getSystemService(NotificationManager.class).createNotificationChannel(ch);
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         PendingIntent add = PendingIntent.getActivity(this, 1, new Intent(this, QuickActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE);
         Notification n = new Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_mono).setColor(getColor(R.color.brand))
-                .setContentTitle("Masrofy شغال").setContentText("البيت العائم جاهز للتسجيل").setContentIntent(open).setOngoing(true)
+                .setContentTitle("Masrofy شغال").setContentText("الزر العائم جاهز للتسجيل").setContentIntent(open).setOngoing(true)
                 .addAction(new Notification.Action.Builder(null, getString(R.string.add), add).build()).build();
         if (Build.VERSION.SDK_INT >= 34) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
         else startForeground(1, n);
@@ -159,12 +159,12 @@ public final class BubbleService extends Service {
 
         Typeface face = Typeface.create("sans-serif-medium", Typeface.NORMAL);
         line1 = new TextView(this);
-        line1.setTextSize(13.5f);
+        line1.setTextSize(12.5f);
         line1.setTypeface(face);
         line1.setMaxLines(2);
         line1.setEllipsize(TextUtils.TruncateAt.END);
         line2 = new TextView(this);
-        line2.setTextSize(11.5f);
+        line2.setTextSize(11f);
         says = new LinearLayout(this);
         says.setOrientation(LinearLayout.VERTICAL);
         says.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
@@ -219,7 +219,7 @@ public final class BubbleService extends Service {
 
     private void paint() {
         Store.Month m = store.month();
-        ball.setImageDrawable(new House(m.budget > 0 ? (m.budget - m.spent) / (float) m.budget : 1));
+        ball.setImageDrawable(new Eyes(m.budget > 0 ? (m.budget - m.spent) / (float) m.budget : 1));
         String look = store.setting("look", "auto");
         boolean dark = look.equals("night") || look.equals("auto")
                 && (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
@@ -248,7 +248,7 @@ public final class BubbleService extends Service {
         Store.Last last = store.last();
         if (last == null) {
             line1.setText("لسه مفيش مشتريات متسجلة");
-            line2.setText("دوسة على البيت تسجل أول حاجة");
+            line2.setText("دوسة على العيون تسجل أول حاجة");
         } else {
             String name = last.name.isEmpty() ? Store.category(last.cat) : last.name;
             // The isolate keeps an English name from reordering the Arabic around it.

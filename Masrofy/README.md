@@ -8,7 +8,7 @@
 
 ## Layout
 
-- `app/src/main/assets` – the interface (`app.js`, `app.css`). `house.js` draws the house and its sky; `House.java` draws the same one on the floating button. `art.js` is generated.
+- `app/src/main/assets` – the interface (`app.js`, `app.css`). `house.js` draws the house and its sky; `Eyes.java` draws its eyes on the floating button. `art.js` is generated.
 - `app/src/main/java` – storage (`Store`), the floating button (`BubbleService`) and the WebView shell.
 - `tools/art.py` – packs the icons, draws the launcher icon, and makes the coin sound.
 - `tools/preview.js` – checks the interface in Chromium and saves screenshots.
