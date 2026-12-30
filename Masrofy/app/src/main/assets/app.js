@@ -58,10 +58,10 @@ const piastres=s=>{const v=digits(s);if(!/^(\d+\.?\d*|\.\d+)$/.test(v))return 0;
 const typed=e=>{const v=digits(e.value).replace(/[^\d.]/g,'');const[a,...b]=v.split('.');const w=a.slice(0,8)+(b.length?'.'+b.join('').slice(0,2):'');if(w!==e.value)e.value=w};
 
 /* ---------- touch feedback ---------- */
-// The sensations are listed in Feel.java. Only moves that matter have one, and settings have none but the switches.
+// The sensations are listed in Feel.java. Only moves that matter have one, and settings have none but the switches and the way in.
 const quiet=()=>tab==='set'&&!wiz&&$('sheet').hidden,feel=k=>{if(!quiet()||k==='on'||k==='off')Native.feel(k)};
 const press=b=>{const d=b.dataset;if(b.getAttribute('aria-pressed')==='true'||b.hasAttribute('aria-current'))return;
-  if('new'in d||(d.go&&b.closest('.ctl')))Native.feel('tap');else if(d.pick||d.date||d.day)feel('pick')};
+  if('new'in d||d.go==='set'||(d.go&&b.closest('.ctl')))Native.feel('tap');else if(d.pick||d.date||d.day)feel('pick')};
 
 /* ---------- shell ---------- */
 let tT;
