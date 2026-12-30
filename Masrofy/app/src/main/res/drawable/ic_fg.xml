@@ -1,0 +1,21 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+  <group android:scaleX="0.36" android:scaleY="0.36" android:translateX="18" android:translateY="13">
+    <path android:pathData="M56 76C28 96 14 126 18 152C21 174 38 184 62 184H138C162 184 179 174 182 152C186 126 172 96 144 76Z" android:fillColor="#ff8a4c"/>
+    <path android:pathData="M18.500 156C22 175 39 184 62 184H138C162 184 179 174 182 152C182.300 149.500 182.400 147 182.300 144.500C176 160 160 167 138 167H62C40 167 24 164 18.500 156Z" android:fillColor="#ee6f33"/>
+    <path android:pathData="M70 86C66 92 63 98 61.500 103M100 86V97M130 86C134 92 137 98 138.500 103" android:strokeColor="#d95c22" android:strokeWidth="4" android:strokeLineCap="round"/>
+    <path android:pathData="M82 55A9 9 0 1 0 100 55A9 9 0 1 0 82 55Z" android:fillColor="#eab02c"/>
+    <path android:pathData="M100 55A9 9 0 1 0 118 55A9 9 0 1 0 100 55Z" android:fillColor="#ffd04f"/>
+    <path android:pathData="M54 62H146A10 10 0 0 1 146 82H54A10 10 0 0 1 54 62Z" android:fillColor="#ffd04f"/>
+    <path android:pathData="M54 77H146" android:strokeColor="#eab02c" android:strokeWidth="5" android:strokeLineCap="round"/>
+    <path android:pathData="M56 67H112" android:strokeColor="#B3FFFFFF" android:strokeWidth="3.5" android:strokeLineCap="round"/>
+    <path android:pathData="M43 143A9 9 0 1 0 61 143A9 9 0 1 0 43 143Z" android:fillColor="#ff6a5c" android:fillAlpha=".6"/>
+    <path android:pathData="M139 143A9 9 0 1 0 157 143A9 9 0 1 0 139 143Z" android:fillColor="#ff6a5c" android:fillAlpha=".6"/>
+    <path android:pathData="M60 124A13 13 0 1 0 86 124A13 13 0 1 0 60 124Z" android:fillColor="#ffffff"/>
+    <path android:pathData="M67.5 125A7.5 7.5 0 1 0 82.5 125A7.5 7.5 0 1 0 67.5 125Z" android:fillColor="#2b1508"/>
+    <path android:pathData="M75.0 122A2.5 2.5 0 1 0 80.0 122A2.5 2.5 0 1 0 75.0 122Z" android:fillColor="#ffffff"/>
+    <path android:pathData="M114 124A13 13 0 1 0 140 124A13 13 0 1 0 114 124Z" android:fillColor="#ffffff"/>
+    <path android:pathData="M117.5 125A7.5 7.5 0 1 0 132.5 125A7.5 7.5 0 1 0 117.5 125Z" android:fillColor="#2b1508"/>
+    <path android:pathData="M125.0 122A2.5 2.5 0 1 0 130.0 122A2.5 2.5 0 1 0 125.0 122Z" android:fillColor="#ffffff"/>
+    <path android:pathData="M86 140H114C114 151 108 157 100 157C92 157 86 151 86 140Z" android:fillColor="#7c2410"/>
+  </group>
+</vector>
