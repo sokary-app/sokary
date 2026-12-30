@@ -43,7 +43,7 @@ final class Store extends SQLiteOpenHelper {
 
     String setting(String key, String fallback) { return prefs.getString(key, fallback); }
 
-    void setting(String key, Object value) { prefs.edit().putString(key, String.valueOf(value)).apply(); }
+    void put(String key, Object value) { prefs.edit().putString(key, String.valueOf(value)).apply(); }
 
     boolean on(String key, boolean fallback) { return "1".equals(setting(key, fallback ? "1" : "0")); }
 

@@ -296,27 +296,32 @@ public final class BubbleService extends Service {
                     v.animate().scaleX(.92f).scaleY(.92f).setDuration(90).start();
                     return true;
                 case MotionEvent.ACTION_MOVE:
-                    float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
-                    if (!moving && Math.hypot(dx, dy) < ViewConfiguration.get(BubbleService.this).getScaledTouchSlop()) return true;
-                    if (!moving) { moving = true; hush(); bin.setVisibility(View.VISIBLE); }
-                    ballAt.x = fromX + Math.round(dx);
-                    ballAt.y = fromY + Math.round(dy);
-                    wm.updateViewLayout(ball, ballAt);
-                    boolean near = Math.hypot(ballAt.x - binAt.x, ballAt.y - binAt.y) < dp(60);
-                    if (near != onBin) {
-                        onBin = near;
-                        bin.animate().scaleX(near ? 1f : .82f).scaleY(near ? 1f : .82f).setDuration(120).start();
-                        v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
-                    }
+                    follow(v, e);
                     return true;
                 default:
+                    // A slow phone can skip the last moves, so the finger's final place counts too.
+                    if (e.getActionMasked() == MotionEvent.ACTION_UP) follow(v, e);
                     v.animate().scaleX(1).scaleY(1).setDuration(120).start();
                     bin.setVisibility(View.GONE);
-                    if (moving && onBin) { store.setting("bubble", "0"); stopSelf(); return true; }
+                    if (moving && onBin) { store.put("bubble", "0"); stopSelf(); return true; }
                     if (moving) settle();
                     else if (e.getActionMasked() == MotionEvent.ACTION_UP) v.performClick();
                     return true;
             }
+        }
+
+        private void follow(View v, MotionEvent e) {
+            float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
+            if (!moving && Math.hypot(dx, dy) < ViewConfiguration.get(BubbleService.this).getScaledTouchSlop()) return;
+            if (!moving) { moving = true; hush(); bin.setVisibility(View.VISIBLE); }
+            ballAt.x = fromX + Math.round(dx);
+            ballAt.y = fromY + Math.round(dy);
+            wm.updateViewLayout(ball, ballAt);
+            boolean near = Math.hypot(ballAt.x - binAt.x, ballAt.y - binAt.y) < dp(60);
+            if (near == onBin) return;
+            onBin = near;
+            bin.animate().scaleX(near ? 1f : .82f).scaleY(near ? 1f : .82f).setDuration(120).start();
+            v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
         }
     }
 
@@ -324,8 +329,8 @@ public final class BubbleService extends Service {
         Point s = screen();
         rightSide = ballAt.x + ballAt.width / 2 > s.x / 2;
         ballAt.y = Math.max(dp(40), Math.min(s.y - dp(130), ballAt.y));
-        store.setting("side", rightSide ? "right" : "left");
-        store.setting("high", ballAt.y / (float) s.y);
+        store.put("side", rightSide ? "right" : "left");
+        store.put("high", ballAt.y / (float) s.y);
         slide = ValueAnimator.ofInt(ballAt.x, edge(s));
         slide.setDuration(260);
         slide.setInterpolator(new OvershootInterpolator(1.1f));

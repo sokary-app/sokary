@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
 
     /** The notice that keeps the purse alive is optional to show, so a refusal changes nothing. */
     private void bubbleOn() {
-        store.setting("bubble", "1");
+        store.put("bubble", "1");
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 0);
     }
@@ -215,7 +215,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public void put(String key, String value) {
-            store.setting(key, value);
+            store.put(key, value);
             BubbleService.sync(MainActivity.this);
         }
 
@@ -239,7 +239,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void bubble(boolean on) {
             runOnUiThread(() -> {
-                if (!on) { wantsBubble = false; store.setting("bubble", "0"); BubbleService.sync(MainActivity.this); js("refresh()"); return; }
+                if (!on) { wantsBubble = false; store.put("bubble", "0"); BubbleService.sync(MainActivity.this); js("refresh()"); return; }
                 if (Settings.canDrawOverlays(MainActivity.this)) { bubbleOn(); BubbleService.sync(MainActivity.this); js("refresh()"); return; }
                 wantsBubble = true;
                 open(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
