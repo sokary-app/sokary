@@ -278,7 +278,7 @@ const letGo=e=>{
     if(s.y){if(s.o==='pop')return closePop();if(ed.id||!$('av').value&&!$('nv').value)return closeSheet()}
     else if(!s.m){Native.feel('tap');return go(s.d<0?'list':'stats')}
     else if(s.d<0||mon<now())return month(shift(mon,s.d<0?-1:1))}
-  s.el.style.transition='transform .22s cubic-bezier(.2,.85,.25,1)';s.el.style.transform=''};
+  s.el.style.transition='transform .32s cubic-bezier(.2,.85,.25,1)';s.el.style.transform=''};
 addEventListener('pointerup',letGo);addEventListener('pointercancel',letGo);
 // The end of a swipe is not a tap.
 addEventListener('click',e=>{if(slid){slid=false;e.stopPropagation();e.preventDefault()}},true);
