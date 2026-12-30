@@ -30,7 +30,7 @@ h1,h2,p{margin:0}.ic{flex:none;width:24px;height:24px;fill:none;stroke:currentCo
 /* a house to live in: roof, walls, windows */
 .bld{flex:1;display:flex;flex-direction:column;margin-top:14px!important}.roof{position:relative;flex:none;color:#fff}.roof svg:not(.ic){display:block;width:100%;height:auto;margin-bottom:-2.3%}.rf{fill:var(--rf);stroke:var(--rf);stroke-width:14;stroke-linejoin:round}.rd{fill:var(--rd)}.rl{stroke:var(--rd);stroke-width:5;opacity:.5}
 .mon{position:absolute;inset:18% 15% 8%;display:flex;align-items:center;justify-content:space-between}.mon b{font-size:16.5px}.mon button{width:52px;height:48px;display:grid;place-items:center}.mon button:disabled{opacity:.35}
-.wall{flex:1;margin:0 5.6%;background:var(--wall)}
+.wall,.rooms{overflow-x:clip}.home,.bld,.row4{touch-action:pan-y}.hd,#pop .scr{touch-action:pan-x}#pop .body{touch-action:auto}.wall{flex:1;margin:0 5.6%;background:var(--wall)}
 .wn{position:relative;flex:none;display:grid;place-items:center;width:50px;height:56px;border:4px solid var(--edge);border-radius:25px 25px 7px 7px;background:var(--pap);color:var(--ico)}.night .wn{border-color:#565b9c}.wn.on{background:var(--go);color:#5a2413;border-color:var(--edge)}.wn .ic{width:26px;height:26px}
 .floor{display:flex;justify-content:space-between;align-items:center;min-height:38px;padding:4px 20px;background:var(--edge);font-weight:600}
 .it{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;padding:9px 20px;text-align:start}.it:active{transform:none;opacity:.6}.it .g{flex:1}.it .g b{display:block;font-size:15px;font-weight:600;line-height:1.45;overflow-wrap:anywhere}.it .g span{font-size:11.5px;color:var(--soft)}.v{font-size:16.5px;white-space:nowrap}
@@ -82,6 +82,13 @@ h1,h2,p{margin:0}.ic{flex:none;width:24px;height:24px;fill:none;stroke:currentCo
 #spl .shu{animation:rise .7s .25s both cubic-bezier(.4,0,.2,1)}}
 @keyframes blink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}@keyframes puff{50%{transform:translateY(-6px)}}@keyframes zz{50%{transform:translate(4px,-7px)}}@keyframes gulp{40%{transform:scale(1.04,.96)}}@keyframes rise{from{transform:none}}
 @keyframes bring{0%{transform:translate(262px,240px)}45%{transform:translate(205px,214px)}85%{transform:translate(135px,244px) scale(.6);opacity:1}100%{transform:translate(141px,250px) scale(.35);opacity:0}}
+.bye{position:fixed;z-index:7;inset:0;overflow:hidden;background:var(--wall);pointer-events:none;animation:down .24s cubic-bezier(.4,0,.9,.6) both}.bye *{animation:none!important}@keyframes down{from{transform:translateY(var(--y,0))}to{transform:translateY(100%)}}
+/* Moving between pages: the ground and the sky stay, and what stands on them comes in from its side. */
+#app>.scr{overflow-x:clip}.inr{--x:46px}.inl{--x:-46px}.ind{--v:-22px}.mor,.wzr{--x:64px}.mol,.wzl{--x:-64px}
+:is(.inr,.inl,.ind)>.scr>:is(.bld,.top,.hits),.ind .hd>*:not(svg),:is(.mor,.mol) .in,:is(.mor,.mol) .mon b,:is(.wzr,.wzl) :is(.left,.scr>section>*){animation:come .3s cubic-bezier(.2,.8,.25,1) backwards}
+.inl .room{animation:room .34s cubic-bezier(.2,.9,.3,1.15) backwards}.inl .room:nth-child(2){animation-delay:.05s}.inl .room:nth-child(3){animation-delay:.1s}.inl .room:nth-child(n+4){animation-delay:.15s}
+.inh :is(.left,.info){animation:come .3s backwards}.inh .yard .house{animation:hop .42s;transform-origin:50% 100%}
+@keyframes come{from{transform:translate(var(--x,0),var(--v,0));opacity:0}}@keyframes room{from{transform:scale(.94);opacity:0}}@keyframes hop{from{transform:scale(.95)}45%{transform:scale(1.025,.985)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media(max-height:640px){.big{font-size:49.5px}.big.l{font-size:42px}.fix>.gnd{padding-top:46px}.add{width:70px;height:70px}.ctl{margin-top:8px}}
 @media(max-width:345px){.etc span .ic:nth-child(n+3){display:none}.pane .wn{width:72px;height:78px}.cats .wn{width:60px;height:66px}.mini .house{width:92px}.info b{font-size:14.5px}.put input{font-size:53px}}

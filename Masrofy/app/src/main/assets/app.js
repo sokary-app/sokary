@@ -74,10 +74,12 @@ const bars=()=>{const n=night(),up=!$('pop').hidden,sh=!$('sheet').hidden,g=stag
   if(wiz)return Native.bars(true,!n&&(wiz.n===1||wiz.n===2));
   Native.bars(tab==='home'?g<2:!n&&!seek,seek&&tab==='list'&&!n)};
 window.refresh=()=>{if(pull()||!Q)draw()};
-window.goBack=()=>{if(!$('pop').hidden){closePop();return true}if(!$('sheet').hidden){if(Q)return false;closeSheet();return true}if(wiz&&wiz.n>0){wiz.n--;draw();return true}if(!wiz&&seek){act.seek();return true}if(!wiz&&tab!=='home'){go('home');return true}if(saved){unsave();return true}return false};
-const go=t=>{tab=t;limit=80;pick=-1;rest=false;seek=false;find='';saved=null;if(t==='home'||t==='set')flt='';draw();scrollTo(0,0)};
+window.goBack=()=>{if(!$('pop').hidden){closePop();return true}if(!$('sheet').hidden){if(Q)return false;closeSheet();return true}if(wiz&&wiz.n>0){wiz.n--;way='wzr';draw();return true}if(!wiz&&seek){act.seek();return true}if(!wiz&&tab!=='home'){go('home');return true}if(saved){unsave();return true}return false};
+// How the next page comes in, as a class on #app for one drawing only: from the right, the left, above, or home. See app.css.
+let way='';
+const go=t=>{way=t===tab?'':({list:'inr',stats:'inl',set:'ind'})[t]||'inh';tab=t;limit=80;pick=-1;rest=false;seek=false;find='';saved=null;if(t==='home'||t==='set')flt='';draw();scrollTo(0,0)};
 const draw=()=>{
-  R.className=(night()?'night':'')+(Q?' quick':'');
+  R.className=(night()?'night':'')+(Q?' quick':'');$('app').className=way;way='';
   if(Q)return bars();
   if(!S('done')&&!wiz)wiz={n:0,start:1,fixed:''};
   if(wiz)welcome();else{
@@ -118,7 +120,7 @@ const list=()=>{
   let h=flt?`<button class="only" data-flt="">${ic(flt)}<b>${CN[flt]}</b><span>${num(sum(l))} ج</span>${ic('x')}</button>`:'',cur=0;
   for(const i of l.slice(0,limit)){const d=day0(i.at);if(d!==cur){h+=`<div class="floor"><span>${dayName(i.at)}</span><span>${num(tot[d])} ج</span></div>`;cur=d}h+=item(i,apart(i.at,Date.now())?CN[cat(i.cat)]:ago(i.at))}
   if(!l.length)h+=`<div class="none">${win(0,'cart')}<b>${flt?'مفيش حاجة من النوع ده':'البيت فاضي الشهر ده'}</b><span>زرار + بيدخّل أول حاجة</span></div>`;
-  return`<main class="scr sky">${headr('المشتريات',ib('data-act="seek"','search','دور على حاجة'))}<div class="bld">${roof(months())}<div class="wall">${h}${l.length>limit?'<button class="more" data-act="more">أقدم من كده</button>':''}</div></div><div class="base">${ctl()}</div></main>`};
+  return`<main class="scr sky">${headr('المشتريات',ib('data-act="seek"','search','دور على حاجة'))}<div class="bld">${roof(months())}<div class="wall"><div class="in">${h}${l.length>limit?'<button class="more" data-act="more">أقدم من كده</button>':''}</div></div></div><div class="base">${ctl()}</div></main>`};
 const sought=()=>{
   const q=norm(find);if(!q)return['',''];
   const l=D.items.filter(i=>norm(i.name+' '+CN[cat(i.cat)]).includes(q)),here=l.length&&l.every(i=>keyOf(i.at)===now());
@@ -134,7 +136,7 @@ const stats=()=>{
   const l=of(mon),all=sum(l),cur=mon===now(),b=budget(mon),rank=by(l),few=rank.length>5&&!rest?4:rank.length;
   const end=mon>shift(now(),-4)?now():mon,ms=[3,2,1,0].map(i=>shift(end,-i));
   const row=`<div class="row4">${ms.map(k=>`<button data-mk="${k}" aria-pressed="${k===mon}" aria-label="${monName(k)}: اتصرف ${num(sum(of(k)))} ج">${HOUSE(share(k))}<span>${AR[+k.split('-')[1]-1]}</span></button>`).join('')}</div>`;
-  const page=(rooms,more)=>`<main class="scr sky stats">${headr('أكبر أوضة بتصرف',ib('data-go="home"','x','قفل'))}<div class="bld">${roof(months())}<div class="rooms">${rooms}</div></div><section class="gnd">${row}${more}</section></main>`;
+  const page=(rooms,more)=>`<main class="scr sky stats">${headr('أكبر أوضة بتصرف',ib('data-go="home"','x','قفل'))}<div class="bld">${roof(months())}<div class="rooms"><div class="in">${rooms}</div></div></div><section class="gnd">${row}${more}</section></main>`;
   if(!l.length)return page(`<div class="none">${win(0,'cart')}<b>مفيش أرقام للشهر ده</b><span>أول ما تتسجل مشتريات، الأوض بتظهر هنا</span></div>`,'');
   const[a,z]=range(mon),n=cur?apart(a,Date.now())+1:apart(a,z),H=Math.max(250,Math.min(540,innerHeight-350)),shown=rank.slice(0,few),part=sum(shown.map(x=>({amount:x[1]})));
   const rooms=shown.map(([c,v],i)=>`<button class="room r${i%4}" data-cat="${c}" style="height:${Math.max(70,Math.round((H-(few<rank.length?54:0))*v/part))}px">${ic(c)}<span><span>${CN[c]}</span><b>${num(v)}</b></span></button>`).join('')+(few<rank.length?`<button class="room etc" data-act="rest"><span>${rank.slice(few,few+4).map(x=>ic(x[0])).join('')}</span><b>${count(rank.length-few,'أوضة كمان','أوضتين كمان','أوض كمان').replace(/^(\d\d+) أوضة كمان$/,'$1 أوضة كمان')}، ${num(all-part)}</b>${ic('down')}</button>`:'');
@@ -163,7 +165,11 @@ ${seg('look','المظهر',[['day',ic('sun')+'نهار','نهار'],['night',ic
 
 /* ---------- small pages over the page ---------- */
 const pop=(h,focus)=>{$('pop').innerHTML=h;$('pop').hidden=false;bars();if(focus){$(focus).focus();Native.keyboard()}};
-const closePop=()=>{$('pop').hidden=true;$('pop').innerHTML='';bars()};
+// A page that closes drops out of sight. Its copy is out of reach of touch and of $() while it falls.
+const drop=id=>{const e=$(id),y=e.style.transform;e.style.transform=e.style.transition='';
+  if(!e.hidden&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const g=document.createElement('div'),t=e.scrollTop;g.className='bye';g.inert=true;g.append(...e.childNodes);g.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));g.style.setProperty('--y',y.replace(/[^\d.]/g,'')*1+'px');document.querySelectorAll('.bye').forEach(x=>x.remove());document.body.append(g);g.scrollTop=t;g.onanimationend=v=>{if(v.target===g)g.remove()}}
+  e.hidden=true;e.innerHTML=''};
+const closePop=()=>{drop('pop');bars()};
 const over=(t,say,body)=>`<div class="scr fix g0" role="dialog" aria-modal="true">${LAND(0)}${headr(t,ib('data-act="shut"','x','قفل'))}<div class="left"><span>${say}</span></div><div class="yard">${HOUSE(1)}</div><section class="body">${body}</section></div>`;
 const amount=(id,v)=>`<label class="amt"><input id="${id}" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="المبلغ بالجنيه" enterkeyhint="done" value="${v?v/100:''}"><span>جنيه</span></label>`;
 const quickSums=`<div class="sums">${[5e3,6e3,8e3,1e4].map(n=>`<button data-sum="${n}">${n.toLocaleString('en-US')}</button>`).join('')}</div>`;
@@ -194,14 +200,14 @@ const cats=()=>{const used=by(D.items.slice(0,300).map(i=>({cat:i.cat,amount:1})
   if(!all15&&ed.cat&&!l.includes(ed.cat))l[6]=ed.cat;
   $('cs').innerHTML=l.map(k=>`<button data-pick="${k}" aria-pressed="${k===ed.cat}">${win(k===ed.cat,k)}${CN[k].split(' ')[0].replace('حاجات','تانية')}</button>`).join('')+(all15?'':`<button data-act="all15" aria-label="كل الأنواع">${win(0,'other')}الباقي</button>`)};
 const dates=()=>{const n=apart(ed.date,Date.now()),d=new Date(ed.date);$('ds').innerHTML=`<button data-date="0" aria-pressed="${n===0}">النهارده</button><button data-date="1" aria-pressed="${n===1}">امبارح</button><button data-act="date" aria-pressed="${n>1}">${n>1?dm(+d):'يوم تاني'}</button>`};
-const closeSheet=()=>{if(Q)return Native.close();$('sheet').hidden=true;$('sheet').innerHTML='';ed=null;draw()};
+const closeSheet=()=>{if(Q)return Native.close();drop('sheet');ed=null;draw()};
 window.openQuick=()=>{pull();draw();if($('sheet').hidden||!$('av').value&&!$('nv').value)openSheet()};
 const store=i=>Native.save(JSON.stringify(i));
 
 /* ---------- actions ---------- */
 const act={
   budget:askBudget,shut:()=>closePop(),
-  seek(){seek=!seek;find='';limit=80;draw();scrollTo(0,0);if(seek){$('find').focus();Native.keyboard()}},
+  seek(){seek=!seek;way=seek?'ind':'inh';find='';limit=80;draw();scrollTo(0,0);if(seek){$('find').focus();Native.keyboard()}},
   rest(){rest=true;const y=scrollY;draw();scrollTo(0,y)},all15(){all15=true;cats()},
   undo(){const i=saved;Native.remove(i.id);feel('done');pull();unsave();toast('خرجت من البيت')},
   budgetOk(){const v=piastres($('bv').value);if(!v)return shake('bv');Native.budget(now(),v);feel('done');closePop();refresh();toast('المصروف اتحفظ')},
@@ -246,7 +252,36 @@ const welcome=()=>{const n=wiz.n,f=$('wv')&&document.activeElement===$('wv');
 act.wb=()=>{tried=true;Native.bubble(true)};
 const next=n=>{if(n===2&&!piastres(wiz.fixed))return shake('wv');if(n===4)feel('done');
   if(n===4){Native.put('start',String(wiz.start));pull();Native.budget(now(),piastres(wiz.fixed));Native.put('done','1');wiz=null;tab='home';return refresh()}
-  wiz.n=n;draw();if(n===1&&!wiz.fixed){$('wv').focus();Native.keyboard()}};
+  way=n>wiz.n?'wzl':'wzr';wiz.n=n;draw();if(n===1&&!wiz.fixed){$('wv').focus();Native.keyboard()}};
+
+/* ---------- swipes ---------- */
+// The page reads from the right, so what is older, or first, waits on the right.
+const month=k=>{if(k===mon||k>now())return;way=k<mon?'mor':'mol';mon=k;pick=-1;rest=false;limit=80;draw()};
+// Home: aside to the purchases or the statistics. Purchases and statistics: aside to another month. A page over the page: down to close it.
+let sw0=null,slid=false;
+const grab=t=>{
+  const o=!$('pop').hidden?'pop':!$('sheet').hidden?'sheet':'';
+  if(o)return t.closest('input')||$(o).scrollTop>0||!(o==='pop'?t.closest('#pop')&&!t.closest('.body'):t.closest('.hd'))?null:{y:1,o,el:Q&&o==='sheet'?$(o).firstElementChild:$(o)};
+  if(wiz||seek||Q)return null;
+  if(tab==='home')return t.closest('.home')&&{el:document.querySelector('.yard .house')};
+  return(tab==='list'||tab==='stats')&&t.closest('.bld,.row4')?{m:1,el:document.querySelector('.bld .in')}:null};
+addEventListener('pointerdown',e=>{slid=false;sw0=e.isPrimary&&!e.button?grab(e.target):null;if(sw0){sw0.a=e.clientX;sw0.b=e.clientY}});
+addEventListener('pointermove',e=>{
+  const s=sw0;if(!s)return;const x=e.clientX-s.a,y=e.clientY-s.b;
+  if(!s.on){if(Math.hypot(x,y)<10)return;if(s.y?y<Math.abs(x):Math.abs(x)<1.4*Math.abs(y)){sw0=null;return}s.on=slid=true;s.el.style.transition='none'}
+  s.d=s.y?Math.max(0,y):x;
+  s.el.style.transform=s.y?`translateY(${s.d}px)`:`translateX(${s.d*(s.m&&s.d>0&&mon>=now()?.1:.4)}px)`});
+const letGo=e=>{
+  const s=sw0;sw0=null;if(!s||!s.on)return;
+  if(e.type==='pointerup'&&Math.abs(s.d)>(s.y?90:50)){
+    // What has been typed is not thrown away by a swipe.
+    if(s.y){if(s.o==='pop')return closePop();if(ed.id||!$('av').value&&!$('nv').value)return closeSheet()}
+    else if(!s.m){Native.feel('tap');return go(s.d<0?'list':'stats')}
+    else if(s.d<0||mon<now())return month(shift(mon,s.d<0?-1:1))}
+  s.el.style.transition='transform .22s cubic-bezier(.2,.85,.25,1)';s.el.style.transform=''};
+addEventListener('pointerup',letGo);addEventListener('pointercancel',letGo);
+// The end of a swipe is not a tap.
+addEventListener('click',e=>{if(slid){slid=false;e.stopPropagation();e.preventDefault()}},true);
 
 /* ---------- taps ---------- */
 document.addEventListener('click',e=>{
@@ -258,8 +293,8 @@ document.addEventListener('click',e=>{
   if(d.edit)return openSheet(d.edit);
   if(d.wiz)return next(+d.wiz);
   if(d.sum){const e=$('bv')||$('wv');e.value=d.sum;if(wiz)wiz.fixed=d.sum;return}
-  if(d.mk){mon=d.mk;pick=-1;rest=false;return draw()}
-  if(d.mon){mon=shift(mon,+d.mon);pick=-1;rest=false;limit=80;return draw()}
+  if(d.mk)return month(d.mk);
+  if(d.mon)return month(shift(mon,+d.mon));
   if(d.cat){flt=d.cat;return go('list')}
   if('flt'in d){flt=d.flt;limit=80;return draw()}
   if(d.pick){ed.own=true;ed.cat=d.pick;return cats()}
