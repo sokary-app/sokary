@@ -154,7 +154,7 @@ const set=()=>{const on=S('bubble')==='1'&&D.overlay,b=budget(now());
 <p class="soft sm" style="text-align:center">Masrofy ${esc(D.version||'')}<br>كل البيانات على الموبايل ده بس. التطبيق مش بيستخدم الإنترنت.</p></div>`};
 
 /* ---------- small dialogs ---------- */
-const pop=(h,focus)=>{$('pop').innerHTML=`<div class="sh" role="dialog" aria-modal="true">${h}</div>`;$('pop').hidden=false;bars();if(focus)$(focus).focus()};
+const pop=(h,focus)=>{$('pop').innerHTML=`<div class="sh" role="dialog" aria-modal="true">${h}</div>`;$('pop').hidden=false;bars();if(focus){$(focus).focus();Native.keyboard()}};
 const closePop=()=>{$('pop').hidden=true;$('pop').innerHTML='';bars()};
 const title=t=>`<div class="sb"><h2>${t}</h2><button data-act="shut" aria-label="قفل">${ic('x')}</button></div>`;
 const amount=(id,v)=>`<label class="amt"><span>ج</span><input id="${id}" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="المبلغ" enterkeyhint="done" value="${v?v/100:''}"></label>`;
@@ -176,7 +176,7 @@ ${amount('av',i?i.amount:0)}<div class="err" id="ae" role="alert" hidden></div><
   $('sheet').hidden=false;bars();
   $('av').oninput=e=>{typed(e.target);$('ae').hidden=true};$('av').onkeydown=e=>{if(e.key==='Enter')$('nv').focus()};
   $('nv').oninput=()=>{if(!ed.own)ed.cat=guess($('nv').value);chips();cats(true)};$('nv').onkeydown=e=>{if(e.key==='Enter')act.ok()};
-  chips();cats(true);dates();if(!i)setTimeout(()=>{if($('av'))$('av').focus()},Q?250:60)};
+  chips();cats(true);dates();if(!i)setTimeout(()=>{if($('av')){$('av').focus();Native.keyboard()}},Q?250:60)};
 const chips=()=>{const l=ed.id?[]:ideas($('nv').value);$('sg').hidden=!l.length;$('sg').innerHTML=l.map(i=>`<button data-idea="${i.id}">${esc(i.name)} <span class="soft">${num(i.amount)}</span></button>`).join('')};
 const cats=move=>{for(const b of $('cs').children){const on=b.dataset.pick===ed.cat;b.setAttribute('aria-pressed',on);if(on&&move){const c=$('cs'),x=b.getBoundingClientRect(),y=c.getBoundingClientRect();if(x.left<y.left+20||x.right>y.right-20)c.scrollBy({left:x.left+x.width/2-y.left-y.width/2,behavior:'smooth'})}}};
 const dates=()=>{const n=apart(ed.date,Date.now()),d=new Date(ed.date);$('ds').innerHTML=`<button data-date="0" aria-pressed="${n===0}">النهارده</button><button data-date="1" aria-pressed="${n===1}">امبارح</button><button data-act="date" aria-pressed="${n>1}">${n>1?dm(+d):'يوم تاني'}</button>`};
@@ -230,7 +230,7 @@ const welcome=()=>{const n=wiz.n;
 act.wb=()=>{tried=true;Native.bubble(true)};
 const next=n=>{if(n===2&&!piastres(wiz.fixed))return shake('wv');
   if(n===4){Native.put('start',String(wiz.start));pull();Native.budget(now(),piastres(wiz.fixed));Native.put('done','1');wiz=null;tab='home';refresh();return toast('جاهز. زرار + بيسجل أول حاجة')}
-  wiz.n=n;draw();if(n===1)$('wv').focus()};
+  wiz.n=n;draw();if(n===1){$('wv').focus();Native.keyboard()}};
 
 /* ---------- taps ---------- */
 document.addEventListener('click',e=>{

@@ -40,6 +40,7 @@ public class MainActivity extends Activity {
     private SoundPool sounds;
     private int coin;
     private boolean ready, wantsBubble;
+    private long openedAt;
     private String insets = "", pendingFile;
 
     protected boolean quick() { return false; }
@@ -48,6 +49,7 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         store = Store.get(this);
+        openedAt = android.os.SystemClock.elapsedRealtime();
         if (b != null) { wantsBubble = b.getBoolean("wants"); pendingFile = b.getString("file"); }
         sounds = new SoundPool.Builder().setMaxStreams(2).setAudioAttributes(new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).build()).build();
@@ -63,6 +65,12 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "Native");
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
+            /** The phone can kill the page to free memory. All is saved, so open again, unless it died right away. */
+            @Override public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
+                ready = false;
+                if (quick() || android.os.SystemClock.elapsedRealtime() - openedAt < 5000) finish(); else recreate();
+                return true;
+            }
             @Override public void onPageFinished(WebView v, String url) { ready = true; pushInsets(); }
         });
         setContentView(web);
@@ -77,6 +85,11 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
         else getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                 | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        if (Build.VERSION.SDK_INT >= 28) {
+            android.view.WindowManager.LayoutParams p = getWindow().getAttributes();
+            p.layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(p);
+        }
         if (Build.VERSION.SDK_INT >= 29) getWindow().setNavigationBarContrastEnforced(false);
         web.setOnApplyWindowInsetsListener((v, w) -> {
             int l, t, r, bottom, ime;
@@ -117,10 +130,17 @@ public class MainActivity extends Activity {
         super.onResume();
         if (wantsBubble && Settings.canDrawOverlays(this)) {
             wantsBubble = false;
-            store.setting("bubble", "1");
+            bubbleOn();
         }
         BubbleService.sync(this);
         js("refresh()");
+    }
+
+    /** The notice that keeps the purse alive is optional to show, so a refusal changes nothing. */
+    private void bubbleOn() {
+        store.setting("bubble", "1");
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 0);
     }
 
     @Override protected void onSaveInstanceState(Bundle b) {
@@ -145,6 +165,7 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy() {
         ready = false;
         sounds.release();
+        ((android.view.ViewGroup) web.getParent()).removeView(web);
         web.destroy();
         super.onDestroy();
     }
@@ -219,9 +240,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void bubble(boolean on) {
             runOnUiThread(() -> {
                 if (!on) { wantsBubble = false; store.setting("bubble", "0"); BubbleService.sync(MainActivity.this); js("refresh()"); return; }
-                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
-                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 0);
-                if (Settings.canDrawOverlays(MainActivity.this)) { store.setting("bubble", "1"); BubbleService.sync(MainActivity.this); js("refresh()"); return; }
+                if (Settings.canDrawOverlays(MainActivity.this)) { bubbleOn(); BubbleService.sync(MainActivity.this); js("refresh()"); return; }
                 wantsBubble = true;
                 open(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
             });
@@ -235,6 +254,14 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void tick() {
             runOnUiThread(() -> web.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY));
+        }
+
+        /** Focus set by the page alone does not raise the keyboard. */
+        @JavascriptInterface public void keyboard() {
+            runOnUiThread(() -> {
+                web.requestFocus();
+                getSystemService(android.view.inputmethod.InputMethodManager.class).showSoftInput(web, 0);
+            });
         }
 
         @JavascriptInterface public void close() { runOnUiThread(MainActivity.this::finish); }
