@@ -315,7 +315,7 @@ public final class BubbleService extends Service {
         private void follow(View v, MotionEvent e) {
             float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
             if (!moving && Math.hypot(dx, dy) < ViewConfiguration.get(BubbleService.this).getScaledTouchSlop()) return;
-            if (!moving) { moving = true; Feel.play(v, "pick"); hush(); bin.setVisibility(View.VISIBLE); }
+            if (!moving) { moving = true; hush(); bin.setVisibility(View.VISIBLE); }
             ballAt.x = fromX + Math.round(dx);
             ballAt.y = fromY + Math.round(dy);
             wm.updateViewLayout(ball, ballAt);
@@ -323,7 +323,7 @@ public final class BubbleService extends Service {
             if (near == onBin) return;
             onBin = near;
             bin.animate().scaleX(near ? 1f : .82f).scaleY(near ? 1f : .82f).setDuration(120).start();
-            Feel.play(v, near ? "tap" : "pick");
+            if (near) Feel.play(v, "tap");
         }
     }
 

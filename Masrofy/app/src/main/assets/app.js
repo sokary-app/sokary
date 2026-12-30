@@ -60,12 +60,10 @@ const piastres=s=>{const v=digits(s);if(!/^(\d+\.?\d*|\.\d+)$/.test(v))return 0;
 const typed=e=>{const v=digits(e.value).replace(/[^\d.]/g,'');const[a,...b]=v.split('.');const w=a.slice(0,8)+(b.length?'.'+b.join('').slice(0,2):'');if(w!==e.value)e.value=w};
 
 /* ---------- touch feedback ---------- */
-// The sensations are listed in Feel.java. A press gives exactly one: these actions give their own when their outcome is known.
-const feel=k=>Native.feel(k),OWN=['ok','del','budgetOk','dateOk'];
-const press=b=>{const d=b.dataset;
-  if(b.getAttribute('aria-pressed')==='true'||b.hasAttribute('aria-current')||OWN.includes(d.act)||d.wiz||d.sw)return;
-  if(['mon','flt','pick','idea','date','day','seg'].some(k=>k in d))feel('pick');
-  else if(Object.keys(d).length)feel('tap')};
+// The sensations are listed in Feel.java. Only moves that matter have one, and settings have none but the switches.
+const quiet=()=>tab==='set'&&!wiz&&$('sheet').hidden,feel=k=>{if(!quiet()||k==='on'||k==='off')Native.feel(k)};
+const press=b=>{const d=b.dataset;if(b.getAttribute('aria-pressed')==='true'||b.hasAttribute('aria-current'))return;
+  if('new'in d||(d.go&&b.closest('#nav')))Native.feel('tap');else if(d.pick||d.date||d.day)feel('pick')};
 
 /* ---------- shell ---------- */
 let tT;
@@ -84,7 +82,7 @@ const draw=()=>{
   if(wiz)welcome();else{
     if(!mon||mon>now())mon=now();
     $('app').innerHTML=({home,list,stats,set})[tab]();
-    $('nav').innerHTML='<div>'+[['home','الرئيسية'],['list','المشتريات'],0,['stats','الإحصائيات'],['set','الضبط']].map(x=>x?`<button data-go="${x[0]}"${x[0]===tab?' aria-current="page"':''}>${ic(x[0])}${x[1]}</button>`:`<button class="add" data-new aria-label="سجل حاجة">${ic('plus')}</button>`).join('')+'</div>';
+    $('nav').innerHTML='<div>'+[['home','الرئيسية'],['list','المشتريات'],0,['stats','الإحصائيات'],['set','الضبط']].map(x=>x?`<button data-go="${x[0]}"${x[0]===tab?' aria-current="page"':''} aria-label="${x[1]}">${ic(x[0])}<span>${x[1]}</span></button>`:`<button class="add" data-new aria-label="سجل حاجة">${ic('plus')}</button>`).join('')+'</div>';
     if(tab==='stats')wire();
     if(tab==='list')$('find').oninput=e=>{find=e.target.value;limit=80;$('found').innerHTML=found()};
   }
@@ -99,13 +97,13 @@ const home=()=>{
   const last=D.items[0],today=sum(D.items.filter(i=>!apart(i.at,t))),per=b?Math.max(0,left/days):0,top=by(l).slice(0,3),mx=top[0]?top[0][1]:1,txt=num(shown);
   return`<div class="home ${m}"><div class="page"><div class="top"><span class="brand">Masrofy</span><span class="date sm">${ic('cal')}${DAYS[new Date().getDay()]} ${dm(t)}</span></div>
 <section class="hero">${TOWN}<svg class="arc" viewBox="0 0 312 312" aria-hidden="true"><path class="t" d="M302 156A146 146 0 0 0 10 156"/>${b&&left>0?`<path class="v" pathLength="100" stroke-dasharray="${Math.max(1,left/b*100).toFixed(1)} 300" d="M302 156A146 146 0 0 0 10 156"/>`:''}</svg>
-<div class="left"><span>${b?(m==='over'?'المصروف خلص':'فاضل من المصروف'):'اتصرف الشهر ده'}</span><span class="big${txt.length>8?' l':''}">${money(shown)}</span>${b?`<span class="sm">من ${money(b)}</span>`:''}<span class="pill">${status(m,spent,b)}</span></div>${PURSE(m)}</section>
+<div class="left"><span>${b?(m==='over'?'المصروف خلص':'فاضل من المصروف'):'اتصرف الشهر ده'}</span><span class="big${txt.length>8?' l':''}">${money(shown)}</span>${b?`<span class="sm">من ${money(b)}</span>`:''}<span class="pill">${ic(m==='over'?'warn':m==='care'?'up':'check')}${status(m,spent,b)}</span></div>${PURSE(m)}</section>
 ${b?'':`<button class="btn" data-act="budget">${ic('wallet')}حدد مصروف الشهر</button>`}
 ${last?`<button class="card last" data-edit="${last.id}">${cir(cat(last.cat))}<span class="g"><span class="soft sm">آخر حاجة · ${ago(last.at)}</span><b dir="auto">${esc(label(last))}</b></span>${money(last.amount)}</button>`:`<button class="card last" data-new>${cir('plus')}<span class="g"><b>سجل أول حاجة</b><span class="soft sm">المبلغ واسمها، وخلاص</span></span></button>`}
-<div class="two"><div class="card"><span class="soft sm">اتصرف النهارده</span><b>${money(today)}</b></div><div class="card"><span class="soft sm">${b?'المتاح في اليوم':'اتصرف الشهر ده'}</span><b>${b?whole(per):money(spent)}</b></div></div>
-${b?`<div class="card top"><span>فاضل على الشهر الجديد</span><b>${count(days,'يوم','يومين','أيام')}</b></div>`:''}
-${top.length?`<section class="card"><div class="head"><h2>أكتر حاجات بتصرف عليها</h2><button class="lnk" data-go="stats">الكل</button></div>${top.map(([c,v])=>bar(c,v,mx,spent)).join('')}</section>`:''}</div></div>`};
-const bar=(c,v,mx,all,d='')=>`<button class="cat" data-cat="${c}">${cir(c)}<span class="n">${CN[c]} <span class="soft sm">${Math.round(v/all*100)}%</span></span>${money(v)}<span class="bar"><i style="width:${Math.max(2,v/mx*100)}%"></i></span>${d}</button>`;
+<div class="card facts">${fact('today',money(today),'النهارده')}${b?fact('avg',whole(per),'متاح في اليوم'):fact('wallet',money(spent),'الشهر ده')}${fact('left',`<span class="m">${days}</span>`,'يوم فاضل')}</div>
+${top.length?`<section class="card"><div class="head">${h2('stats','الأكتر صرف')}<button class="lnk" data-go="stats" aria-label="كل الإحصائيات">${ic('next')}</button></div>${top.map(([c,v])=>bar(c,v,mx,spent)).join('')}</section>`:''}</div></div>`};
+const fact=(i,v,t)=>`<div>${cir(i)}<b>${v}</b><span class="soft sm">${t}</span></div>`,h2=(i,t)=>`<h2>${ic(i)}${t}</h2>`;
+const bar=(c,v,mx,all,d='')=>`<button class="cat" data-cat="${c}">${cir(c)}<span class="n">${CN[c]} <span class="soft sm">${Math.round(v/all*100)}%</span>${d}</span>${money(v)}<span class="bar"><i style="width:${Math.max(2,v/mx*100)}%"></i></span></button>`;
 
 /* ---------- list ---------- */
 const months=()=>`<div class="mon"><button data-mon="-1" aria-label="الشهر اللي قبله">${ic('prev')}</button><div><b>${monName(mon)}</b></div><button data-mon="1" aria-label="الشهر اللي بعده"${mon>=now()?' disabled':''}>${ic('next')}</button></div>`;
@@ -116,10 +114,10 @@ const found=()=>{
   const tot={};for(const i of l){const d=day0(i.at);tot[d]=(tot[d]||0)+i.amount}
   let h=`<div class="day"><span>${cnt(l.length)}${q?' في كل الشهور':''}</span>${money(sum(l))}</div>`,cur=0;
   for(const i of l.slice(0,limit)){const d=day0(i.at);if(d!==cur){h+=(cur?'</div>':'')+`<div class="day"><span>${dayName(i.at)}</span>${money(tot[d])}</div><div class="card items">`;cur=d}
-    h+=`<button class="it row" data-edit="${i.id}">${cir(cat(i.cat))}<span class="g"><b dir="auto">${esc(label(i))}</b><span class="soft sm">${i.name?CN[cat(i.cat)]:''}</span></span>${money(i.amount)}</button>`}
+    h+=`<button class="it row" data-edit="${i.id}">${cir(cat(i.cat))}<span class="g"><b dir="auto">${esc(label(i))}</b></span>${money(i.amount)}</button>`}
   return h+'</div>'+(l.length>limit?'<button class="btn alt" data-act="more">أقدم من كده</button>':'')};
 const list=()=>{const used=by(of(mon)).map(x=>x[0]);if(flt&&!used.includes(flt))used.unshift(flt);
-  return`<div class="page"><div class="top"><h1>المشتريات</h1></div>${months()}<label class="find">${ic('search')}<input id="find" placeholder="دور على حاجة اشتريتها" value="${esc(find)}" autocomplete="off" enterkeyhint="search"></label>${used.length>1||flt?`<div class="flt"><button data-flt="" aria-pressed="${!flt}">الكل</button>${used.map(c=>`<button data-flt="${c}" aria-pressed="${flt===c}">${CN[c]}</button>`).join('')}</div>`:''}<div id="found" style="display:grid;gap:14px">${found()}</div></div>`};
+  return`<div class="page"><div class="top"><h1>المشتريات</h1></div>${months()}<label class="find">${ic('search')}<input id="find" placeholder="دور على حاجة اشتريتها" value="${esc(find)}" autocomplete="off" enterkeyhint="search"></label>${used.length>1||flt?`<div class="flt"><button data-flt="" aria-pressed="${!flt}" aria-label="كل الأنواع">${ic('cart')}<span>الكل</span></button>${used.map(c=>`<button data-flt="${c}" aria-pressed="${flt===c}" aria-label="${CN[c]}">${ic(c)}<span>${CN[c]}</span></button>`).join('')}</div>`:''}<div id="found" style="display:grid;gap:14px">${found()}</div></div>`};
 
 /* ---------- stats ---------- */
 const daily=()=>{const[a,z]=range(mon),n=apart(a,z),v=Array(n).fill(0);for(const i of of(mon))v[apart(a,i.at)]+=i.amount;return{a,n,v}};
@@ -130,36 +128,37 @@ const stats=()=>{
   if(!l.length)return head+`<div class="card none">${PURSE('ok')}<b>مفيش أرقام للشهر ده</b><span class="soft sm">أول ما تتسجل مشتريات، الإحصائيات بتظهر هنا</span></div></div>`;
   const[a,z]=range(mon),n=cur?apart(a,Date.now())+1:apart(a,z),rank=by(l),[tc,tv]=rank[0];
   // A month still running is compared with the same number of days of the month before.
-  const pa=range(shift(mon,-1)),prevL=inside(pa[0],cur?Math.min(pa[1],at(pa[0],n)):pa[1]),prev=Object.fromEntries(by(prevL)),span=cur?'نفس الأيام من الشهر اللي فات':'الشهر اللي فات';
-  const diff=(v,p)=>{if(!prevL.length)return'';const d=v-(p||0);return`<span class="d">${!p?'مكانش عليها صرف في '+span:Math.abs(d)<100?'زي '+span:(d>0?'أكتر بـ ':'أقل بـ ')+whole(Math.abs(d))+' عن '+span}</span>`};
+  const pa=range(shift(mon,-1)),prevL=inside(pa[0],cur?Math.min(pa[1],at(pa[0],n)):pa[1]),prev=Object.fromEntries(by(prevL)),span=cur?'نفس الأيام الشهر اللي فات':'الشهر اللي قبله';
+  const diff=(v,p)=>{if(!prevL.length)return'';const d=v-(p||0);return`<span class="d ${Math.abs(d)<100?'':d>0?'more':'less'}" aria-label="${Math.abs(d)<100?'زي':d>0?'أكتر من':'أقل من'} ${span}">${ic(Math.abs(d)<100?'same':d>0?'up':'down')}${Math.abs(d)<100?'':whole(Math.abs(d))}</span>`};
   const {v}=daily(),mx=Math.max(...v),s=six(),m6=Math.max(...s.map(x=>Math.max(x.v,x.b))),rep={};
   for(const i of l){if(!i.name)continue;const k=norm(i.name)||i.name,r=rep[k]=rep[k]||{n:0,v:0,name:i.name,cat:cat(i.cat)};r.n++;r.v+=i.amount}
   const often=Object.values(rep).filter(r=>r.n>1).sort((x,y)=>y.n-x.n||y.v-x.v).slice(0,5),mid=Math.floor(v.length/2);
   return head+`<div class="card star">${cir(tc)}<div><span class="sm">أكتر حاجة أخدت فلوس</span><b>${CN[tc]}</b><span class="sm">${money(tv)}، يعني ${Math.round(tv/all*100)}% من كل الصرف</span></div></div>
-<div class="card facts"><div><b>${money(all)}</b><span class="soft sm">${b?Math.round(all/b*100)+'% من المصروف':'إجمالي الصرف'}</span></div><div><b>${whole(all/n)}</b><span class="soft sm">متوسط اليوم</span></div><div><b class="m">${l.length}</b><span class="soft sm">عدد المشتريات</span></div></div>
-<section class="card"><div class="head"><h2>الفلوس راحت فين</h2></div>${rank.map(([c,x])=>bar(c,x,tv,all,diff(x,prev[c]))).join('')}</section>
-<section class="card"><h2>يوم بيوم</h2><div class="read" id="rd"></div><div class="cols" id="cd">${v.map((x,i)=>`<i><u style="height:${x?Math.max(3,x/mx*100):0}%"></u></i>`).join('')}</div><div class="ax"><span>${dm(a)}</span><span>${dm(at(a,mid))}</span><span>${dm(z-DAY/2)}</span></div></section>
-<section class="card"><h2>آخر 6 شهور</h2><div class="read" id="r6"></div><div class="cols six" id="c6">${s.map(x=>`<i class="${x.b&&x.v>x.b?'bad':''}"><u style="height:${x.v?Math.max(2,x.v/m6*100):0}%"></u>${x.b&&x.v?`<s style="bottom:${x.b/m6*100}%"></s>`:''}</i>`).join('')}</div><div class="ax six">${s.map(x=>`<span>${AR[+x.k.split('-')[1]-1]}</span>`).join('')}</div>${b?'<div class="key"><s></s>مصروف الشهر</div>':''}</section>
-${often.length?`<section class="card"><h2>بتتكرر كتير</h2>${often.map(r=>`<div class="it">${cir(r.cat)}<span class="g"><b dir="auto">${esc(r.name)}</b><span class="soft sm">${count(r.n,'مرة','مرتين','مرات')}</span></span>${money(r.v)}</div>`).join('')}</section>`:''}</div>`};
+<div class="card facts">${fact('wallet',money(all),b?Math.round(all/b*100)+'% من المصروف':'الإجمالي')}${fact('avg',whole(all/n),'في اليوم')}${fact('cart',`<span class="m">${l.length}</span>`,'مشتريات')}</div>
+<section class="card">${h2('stats','الفلوس راحت فين')}${prevL.length?`<p class="soft sm cmp">${ic('up')}${ic('down')}عن ${span}</p>`:''}${rank.map(([c,x])=>bar(c,x,tv,all,diff(x,prev[c]))).join('')}</section>
+<section class="card">${h2('cal','يوم بيوم')}<div class="read" id="rd"></div><div class="cols" id="cd">${v.map((x,i)=>`<i><u style="height:${x?Math.max(3,x/mx*100):0}%"></u></i>`).join('')}</div><div class="ax"><span>${dm(a)}</span><span>${dm(at(a,mid))}</span><span>${dm(z-DAY/2)}</span></div></section>
+<section class="card">${h2('six','آخر 6 شهور')}<div class="read" id="r6"></div><div class="cols six" id="c6">${s.map(x=>`<i class="${x.b&&x.v>x.b?'bad':''}"><u style="height:${x.v?Math.max(2,x.v/m6*100):0}%"></u>${x.b&&x.v?`<s style="bottom:${x.b/m6*100}%"></s>`:''}</i>`).join('')}</div><div class="ax six">${s.map(x=>`<span>${AR[+x.k.split('-')[1]-1]}</span>`).join('')}</div>${b?'<div class="key"><s></s>مصروف الشهر</div>':''}</section>
+${often.length?`<section class="card">${h2('often','بتتكرر كتير')}${often.map(r=>`<div class="it">${cir(r.cat)}<span class="g"><b dir="auto">${esc(r.name)}</b><span class="soft sm">${count(r.n,'مرة','مرتين','مرات')}</span></span>${money(r.v)}</div>`).join('')}</section>`:''}</div>`};
 const wire=()=>{if(!$('cd'))return;const{a,v}=daily(),s=six();
   const show=()=>{const best=v.indexOf(Math.max(...v)),i=pick<0?best:pick;$('rd').innerHTML=(pick<0?'أعلى يوم: ':'')+`${dayName(at(a,i))} <b>${money(v[i])}</b>`;[...$('cd').children].forEach((e,j)=>e.className=j===i?'on':'')};
   const show6=()=>{const i=pick6<0?5:pick6,x=s[i];$('r6').innerHTML=`${monName(x.k)} <b>${money(x.v)}</b>`+(x.b&&x.v?(x.v>x.b?`، زيادة ${money(x.v-x.b)}`:`، ${x.k===now()?'فاضل':'اتوفر'} ${money(x.b-x.v)}`):'')};
   const track=(id,set)=>{const e=$(id),f=ev=>{if(ev.type==='pointermove'&&!ev.buttons&&ev.pointerType!=='mouse')return;const r=e.getBoundingClientRect(),n=e.children.length;set(Math.max(0,Math.min(n-1,Math.floor((r.right-ev.clientX)/r.width*n))))};e.onpointerdown=e.onpointermove=f};
-  track('cd',i=>{if(i!==pick){pick=i;feel('pick');show()}});track('c6',i=>{if(i!==pick6){pick6=i;feel('pick');show6()}});show();show6()};
+  track('cd',i=>{if(i!==pick){pick=i;show()}});track('c6',i=>{if(i!==pick6){pick6=i;show6()}});show();show6()};
 
 /* ---------- settings ---------- */
-const sw=(k,on,icon,t,s)=>`<button class="row" role="switch" aria-checked="${on}" data-sw="${k}">${cir(icon)}<span class="g"><b>${t}</b>${s?`<span class="soft sm">${s}</span>`:''}</span><span class="sw"><i></i></span></button>`;
-const row=(act,icon,t,s,v='')=>`<button class="row" data-act="${act}">${cir(icon)}<span class="g"><b>${t}</b>${s?`<span class="soft sm">${s}</span>`:''}</span><span class="v">${v}</span></button>`;
-const seg=(k,opts,v)=>`<div class="rowb"><div class="seg">${opts.map(([x,t])=>`<button data-seg="${k}" data-v="${x}" aria-pressed="${String(v)===x}">${t}</button>`).join('')}</div></div>`;
+const sw=(k,on,icon,t)=>`<button class="tile" role="switch" aria-checked="${on}" data-sw="${k}">${cir(icon)}<b>${t}</b><span class="sw"><i></i></span></button>`;
+const tile=(act,icon,t,v='')=>`<button class="tile" data-act="${act}">${cir(icon)}<b>${t}</b>${v?`<span class="v">${v}</span>`:''}</button>`;
+const seg=(k,icon,name,opts,v)=>`<div class="card pickr" role="group" aria-label="${name}">${cir(icon)}<div class="pk"><span class="soft sm">${name}</span><div class="seg">${opts.map(([x,h,t])=>`<button data-seg="${k}" data-v="${x}" aria-pressed="${String(v)===x}" aria-label="${t}">${h}</button>`).join('')}</div></div></div>`;
 let tried=false;
 const help=()=>tried&&!D.overlay?`<div class="note"><span>الزر محتاج إذن «الظهور فوق التطبيقات الأخرى». لو الإذن مقفول ومش بيتفتح: إعدادات التطبيق، بعدين ⋮ فوق، بعدين «السماح بالإعدادات المقيدة»، وبعدها فعّل الزر من تاني.</span><button data-act="app">إعدادات التطبيق</button></div>`:'';
 const set=()=>{const on=S('bubble')==='1'&&D.overlay,b=budget(now());
   return`<div class="page"><div class="top"><h1>الضبط</h1></div>
-<p class="gt">المصروف</p><div class="card set">${row('budget','wallet','مصروف البيت الشهري','ثابت كل شهر لحد ما يتغير',b?money(b):'حدده')}${row('start','cal','بداية الشهر','زي يوم القبض','يوم '+start())}</div>
-<p class="gt">الزر العائم</p><div class="card set">${sw('bubble',on,'bubble','الزر العائم','تسجيل من فوق أي تطبيق')}${help()}${on?`<div class="row" style="min-height:48px">${cir('clock')}<span class="g"><b>يفكرني بآخر حاجة كل</b></span></div>${seg('every',[['30','نص ساعة'],['60','ساعة'],['180','3 ساعات'],['0','ساكت']],S('every','60'))}${sw('hide',S('hide')==='1','hide','إخفاء المبالغ','الزر يقول الاسم من غير فلوس')}`:''}</div>
-<p class="gt">الشكل والصوت واللمس</p><div class="card set"><div class="row" style="min-height:48px;border:0">${cir('look')}<span class="g"><b>المظهر</b></span></div>${seg('look',[['auto','زي الموبايل'],['day','فاتح'],['night','غامق']],S('look','auto'))}${sw('sound',S('sound','1')==='1','sound','صوت العملة','مع كل تسجيل')}${sw('feel',S('feel','1')==='1','feel','الاهتزاز مع اللمس','نقرة مختلفة لكل حركة')}</div>
-<p class="gt">البيانات</p><div class="card set">${row('save','save','حفظ نسخة احتياطية',S('backup')?'آخر نسخة '+dayName(+S('backup')):'لسه مفيش نسخة')}${row('load','load','استرجاع نسخة','بتتضاف على الموجود')}${row('csv','table','تصدير لـ Excel','كل المشتريات في جدول')}</div>
-<p class="soft sm" style="text-align:center">Masrofy ${esc(D.version||'')}<br>كل البيانات على الموبايل ده بس. التطبيق مش بيستخدم الإنترنت.</p></div>`};
+<div class="tiles">${tile('budget','wallet','مصروف الشهر',b?money(b):'حدده')}${tile('start','cal','بداية الشهر','يوم '+start())}${sw('bubble',on,'bubble','الزر العائم')}${on?sw('hide',S('hide')==='1','hide','إخفاء المبالغ'):sw('sound',S('sound','1')==='1','sound','صوت العملة')}</div>
+${help()}${on?seg('every','clock','يفكرني بآخر حاجة كل',[['30','½ س','نص ساعة'],['60','1 س','ساعة'],['180','3 س','3 ساعات'],['0',ic('mute'),'ساكت']],S('every','60')):''}
+<div class="tiles">${on?sw('sound',S('sound','1')==='1','sound','صوت العملة'):''}${sw('feel',S('feel','1')==='1','feel','الاهتزاز')}${on?'':tile('app','phone','إعدادات التطبيق')}</div>
+${seg('look','look','المظهر',[['day',ic('sun'),'فاتح'],['night',ic('moon'),'غامق'],['auto',ic('phone'),'زي الموبايل']],S('look','auto'))}
+<div class="tiles three">${tile('save','save','حفظ نسخة',S('backup')?dayName(+S('backup')):'')}${tile('load','load','رجوع نسخة')}${tile('csv','table','Excel')}</div>
+<p class="soft sm" style="text-align:center">Masrofy ${esc(D.version||'')}</p></div>`};
 
 /* ---------- small dialogs ---------- */
 const pop=(h,focus)=>{$('pop').innerHTML=`<div class="sh" role="dialog" aria-modal="true">${h}</div>`;$('pop').hidden=false;bars();if(focus){$(focus).focus();Native.keyboard()}};
@@ -167,7 +166,7 @@ const closePop=()=>{$('pop').hidden=true;$('pop').innerHTML='';bars()};
 const title=t=>`<div class="sb"><h2>${t}</h2><button data-act="shut" aria-label="قفل">${ic('x')}</button></div>`;
 const amount=(id,v)=>`<label class="amt"><span>ج</span><input id="${id}" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="المبلغ" enterkeyhint="done" value="${v?v/100:''}"></label>`;
 const shake=id=>{const e=$(id).parentElement;e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake');feel('no');$(id).focus()};
-const askBudget=()=>{pop(title('مصروف البيت الشهري')+`${amount('bv',budget(now()))}<p class="soft sm">بيتحسب من الشهر ده وطالع. الشهور اللي فاتت بتفضل زي ما هي.</p><button class="btn" data-act="budgetOk">${ic('check')}حفظ</button>`,'bv');$('bv').oninput=e=>typed(e.target);$('bv').onkeydown=e=>{if(e.key==='Enter')act.budgetOk()}};
+const askBudget=()=>{pop(title('مصروف البيت الشهري')+`${amount('bv',budget(now()))}<p class="soft sm">بيتحسب من الشهر ده وطالع. الشهور اللي فاتت بتفضل زي ما هي.</p><button class="btn ok" data-act="budgetOk" aria-label="حفظ">${ic('check')}</button>`,'bv');$('bv').oninput=e=>typed(e.target);$('bv').onkeydown=e=>{if(e.key==='Enter')act.budgetOk()}};
 const dayGrid=v=>`<div class="days">${Array.from({length:28},(_,i)=>`<button data-day="${i+1}" aria-pressed="${v===i+1}">${i+1}</button>`).join('')}</div>`;
 
 /* ---------- entry sheet ---------- */
@@ -180,7 +179,7 @@ const openSheet=id=>{
   $('sheet').innerHTML=`<div class="sh" role="dialog" aria-modal="true"><div class="sb"><button data-act="cancel" aria-label="قفل">${ic('x')}</button><h2>${i?'تعديل':'اشتريت إيه؟'}</h2>${Q?`<button data-act="full" aria-label="فتح التطبيق">${ic('full')}</button>`:'<span style="width:46px"></span>'}</div>
 ${amount('av',i?i.amount:0)}<div class="err" id="ae" role="alert" hidden></div><input class="fld" id="nv" dir="auto" maxlength="60" autocomplete="off" placeholder="اسمها، زي: لبن أو كهربا" aria-label="اسم الحاجة" enterkeyhint="done" value="${i?esc(i.name):''}"><div class="sug" id="sg"></div>
 <div class="cats" id="cs">${CATS.map(([k,n])=>`<button data-pick="${k}">${ic(k)}${n}</button>`).join('')}</div>
-<div class="seg" id="ds"></div><div class="acts sticky">${i?`<button class="btn del" data-act="del" aria-label="مسح">${ic('trash')}</button>`:''}<button class="btn" data-act="ok">${ic('check')}${i?'حفظ التعديل':'سجل'}</button></div></div>`;
+<div class="seg" id="ds"></div><div class="acts sticky">${i?`<button class="btn del" data-act="del" aria-label="مسح">${ic('trash')}</button>`:''}<button class="btn ok" data-act="ok" aria-label="${i?'حفظ التعديل':'سجل'}">${ic('check')}</button></div></div>`;
   $('sheet').hidden=false;bars();
   $('av').oninput=e=>{typed(e.target);$('ae').hidden=true};$('av').onkeydown=e=>{if(e.key==='Enter')$('nv').focus()};
   $('nv').oninput=()=>{if(!ed.own)ed.cat=guess($('nv').value);chips();cats(true)};$('nv').onkeydown=e=>{if(e.key==='Enter')act.ok()};
@@ -206,8 +205,8 @@ const act={
     const c=s=>'"'+String(s).replace(/^([=+\-@\t])/,"'$1").replace(/"/g,'""')+'"',t=D.items.map(i=>{const d=new Date(i.at);return[`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`,c(i.name),c(CN[cat(i.cat)]),(i.amount/100).toFixed(2)].join(',')});
     Native.saveFile('Masrofy-'+stamp()+'.csv','text/csv','\ufeff'+['التاريخ,الاسم,النوع,المبلغ',...t].join('\r\n'));wrote='csv'},
   cancel:()=>closeSheet(),full:()=>Native.openApp(),
-  date(){const x=new Date(),v=new Date(ed.date),f=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;pop(title('يوم إيه؟')+`<input class="fld" type="date" id="dv" max="${f(x)}" value="${f(v)}"><button class="btn" data-act="dateOk">${ic('check')}تمام</button>`)},
-  dateOk(){const[y,m,d]=$('dv').value.split('-').map(Number),t=+new Date(y,m-1,d);if(!t||y<2000||t>Date.now())return shake('dv');ed.date=t;feel('pick');closePop();dates()},
+  date(){const x=new Date(),v=new Date(ed.date),f=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;pop(title('يوم إيه؟')+`<input class="fld" type="date" id="dv" max="${f(x)}" value="${f(v)}"><button class="btn ok" data-act="dateOk" aria-label="تمام">${ic('check')}</button>`)},
+  dateOk(){const[y,m,d]=$('dv').value.split('-').map(Number),t=+new Date(y,m-1,d);if(!t||y<2000||t>Date.now())return shake('dv');ed.date=t;closePop();dates()},
   ok(){
     if(ed.busy)return;const v=piastres($('av').value);
     if(!v){$('ae').textContent=$('av').value?'المبلغ ده مش مظبوط':'اكتب المبلغ الأول';$('ae').hidden=false;return shake('av')}
@@ -236,14 +235,14 @@ const welcome=()=>{const n=wiz.n;
   $('app').innerHTML=`<div class="wiz"><div class="hero">${TOWN}${PURSE('ok')}</div><div class="body"><div class="dots">${[0,1,2,3].map(i=>`<i class="${i===n?'on':''}"></i>`).join('')}</div>${step()}</div></div>`;
   if(n===1){$('wv').oninput=e=>{typed(e.target);wiz.fixed=e.target.value};$('wv').onkeydown=e=>{if(e.key==='Enter')next(2)};if(f)$('wv').focus()}};
 act.wb=()=>{tried=true;Native.bubble(true)};
-const next=n=>{if(n===2&&!piastres(wiz.fixed))return shake('wv');feel(n===4?'done':'tap');
+const next=n=>{if(n===2&&!piastres(wiz.fixed))return shake('wv');if(n===4)feel('done');
   if(n===4){Native.put('start',String(wiz.start));pull();Native.budget(now(),piastres(wiz.fixed));Native.put('done','1');wiz=null;tab='home';refresh();return toast('جاهز. زرار + بيسجل أول حاجة')}
   wiz.n=n;draw();if(n===1){$('wv').focus();Native.keyboard()}};
 
 /* ---------- taps ---------- */
 document.addEventListener('click',e=>{
-  if(e.target===$('pop')){feel('tap');return closePop()}
-  if(e.target===$('sheet')){if(Q||!$('av').value&&!$('nv').value||ed.id){feel('tap');closeSheet()}return}
+  if(e.target===$('pop'))return closePop();
+  if(e.target===$('sheet')){if(Q||!$('av').value&&!$('nv').value||ed.id)closeSheet();return}
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;press(b);
   if(d.act){act[d.act]();return}
   if(d.go)return go(d.go);
