@@ -1,10 +1,10 @@
 {
- "code": 58,
- "name": "7.9",
+ "code": 70,
+ "name": "9.0",
  "sdk": 26,
- "file": "Sokary-7.9.apk",
- "size": 981782,
- "sha256": "8d55a0deced4d0063b359196efc138452f97558e83dbd0792db5c76d1c5098cd",
- "ar": "- التطبيق بقى يشتغل على الموبايلات والتابلت القديمة\n- صوت قطرة ميّه في بداية التطبيق\n- لون جديد لصفحة «عام»",
- "en": "- Sokary now works on older phones and tablets\n- A water drop sound at the start\n- A new colour for “General”"
+ "file": "Sokary-9.0.apk",
+ "size": 998166,
+ "sha256": "62fa5cd2c06a669c32da6a660356859ee0eb49439230c68155a193ccacddcd8d",
+ "ar": "- التطبيق يفضل شغال في الخلفية، وافق على الطلب اللي هيظهر\n- الزرار العايم بيتحول لشباك القياس بحركة ناعمة\n- ملخص للدكتور في صفحة واحدة، وتقرير A4 بشكل جديد\n- تسجيل تحليل التراكمي والتذكير بميعاده\n- تكبير الكلام من الضبط ← عام\n- التطبيق بقى نهاري من الأول، والشفافية رجعت 100%",
+ "en": "- Sokary keeps running in the background: say yes when asked\n- The floating button turns smoothly into the entry window\n- A one-page summary for your doctor and a new A4 report\n- Record your HbA1c test and get reminded of the next one\n- Bigger text in Settings → General\n- Light look by default, and messages are back to 100% solid"
 }
