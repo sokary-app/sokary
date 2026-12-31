@@ -1,6 +1,7 @@
 package app.masrofy;
 
 import android.animation.ValueAnimator;
+import android.app.KeyguardManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -21,9 +22,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
-import android.os.SystemClock;
 import android.provider.Settings;
-import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -34,10 +33,10 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** The floating eyes of the house. Every so often it says what was bought last; a tap records something new. */
+/** The floating eyes of the house. Each time the phone is unlocked they ask what was bought; a tap records it. */
 public final class BubbleService extends Service {
     private static final String CHANNEL = "bubble";
-    private static final long SPEAK_MS = 7000;
+    private static final long SPEAK_MS = 6000;
     private static BubbleService live;
     /** How many of our own screens are open. The house steps aside for them. */
     private static int covered;
@@ -46,25 +45,33 @@ public final class BubbleService extends Service {
     private Store store;
     private WindowManager wm;
     private ImageView ball, bin;
+    /** The question with bigger eyes beside it, over the button. Null while there is nothing to say. */
     private LinearLayout says;
-    private TextView line1, line2;
-    private WindowManager.LayoutParams ballAt, saysAt, binAt;
-    private ValueAnimator slide;
-    private long spokeAt;
+    private Typeface face;
+    private WindowManager.LayoutParams ballAt, binAt;
+    private ValueAnimator slide, blink;
     private boolean rightSide;
-    private final Runnable speak = this::speak, hush = this::hush;
+    /** Dropped on the X: gone until the phone is locked and opened again. Only the settings turn the button off for good. */
+    private boolean away;
+    private float left = 1;
+    private final Runnable speak = this::speak, fade = this::fade;
 
     private final BroadcastReceiver wake = new BroadcastReceiver() {
-        @Override public void onReceive(Context c, Intent i) { schedule(); }
+        @Override public void onReceive(Context c, Intent i) {
+            main.removeCallbacks(speak);
+            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { hush(); away = false; show(); return; }
+            // A phone with no lock may send only SCREEN_ON. USER_PRESENT means unlocked, even if the lock is still sliding away.
+            if (Intent.ACTION_USER_PRESENT.equals(i.getAction()) || !getSystemService(KeyguardManager.class).isKeyguardLocked()) main.postDelayed(speak, 600);
+        }
     };
 
     /** Starts, stops or repaints the house to match the settings. */
     static void sync(Context c) {
         Context app = c.getApplicationContext();
         new Handler(Looper.getMainLooper()).post(() -> {
-            boolean want = Store.get(app).on("bubble", false) && Settings.canDrawOverlays(app);
+            boolean want = Store.get(app).on("eyes", true) && Settings.canDrawOverlays(app);
             if (live != null) {
-                if (want) { live.paint(); live.schedule(); } else live.stopSelf();
+                if (want) live.paint(); else live.stopSelf();
             } else if (want) {
                 try { app.startForegroundService(new Intent(app, BubbleService.class)); }
                 catch (IllegalStateException e) { /* Not allowed from the background now. The next time the app opens starts it. */ }
@@ -72,15 +79,9 @@ public final class BubbleService extends Service {
         });
     }
 
-    /** Something was just recorded: say it as soon as our screens are gone. */
-    static void changed(Context c) {
-        new Handler(Looper.getMainLooper()).post(() -> { if (live != null) live.spokeAt = 0; });
-        sync(c);
-    }
-
     static void cover(Context c, int by) {
         covered = Math.max(0, covered + by);
-        if (live != null) { live.show(); live.schedule(); }
+        if (live != null) live.show();
     }
 
     @Override public IBinder onBind(Intent i) { return null; }
@@ -92,15 +93,15 @@ public final class BubbleService extends Service {
         store = Store.get(this);
         wm = getSystemService(WindowManager.class);
         foreground();
-        if (!Settings.canDrawOverlays(this)) { stopSelf(); return; }
+        if (!store.on("eyes", true) || !Settings.canDrawOverlays(this)) { stopSelf(); return; }
         live = this;
         build();
         IntentFilter f = new IntentFilter(Intent.ACTION_USER_PRESENT);
         f.addAction(Intent.ACTION_SCREEN_ON);
+        f.addAction(Intent.ACTION_SCREEN_OFF);
         registerReceiver(wake, f);
         paint();
         show();
-        schedule();
     }
 
     @Override public void onDestroy() {
@@ -109,7 +110,8 @@ public final class BubbleService extends Service {
             unregisterReceiver(wake);
             main.removeCallbacksAndMessages(null);
             if (slide != null) slide.cancel();
-            for (View v : new View[]{ball, says, bin}) wm.removeViewImmediate(v);
+            hush();
+            for (View v : new View[]{ball, bin}) wm.removeViewImmediate(v);
         }
         super.onDestroy();
     }
@@ -151,30 +153,10 @@ public final class BubbleService extends Service {
         ball.setContentDescription("سجل حاجة في Masrofy");
         ball.setElevation(dp(6));
         ball.setOnTouchListener(new Drag());
-        ball.setOnClickListener(v -> {
-            Feel.play(v, "tap");
-            startActivity(new Intent(this, QuickActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        });
+        ball.setOnClickListener(this::record);
         ballAt = at(dp(64), dp(64));
 
-        Typeface face = Typeface.create("sans-serif-medium", Typeface.NORMAL);
-        line1 = new TextView(this);
-        line1.setTextSize(12.5f);
-        line1.setTypeface(face);
-        line1.setMaxLines(2);
-        line1.setEllipsize(TextUtils.TruncateAt.END);
-        line2 = new TextView(this);
-        line2.setTextSize(11f);
-        says = new LinearLayout(this);
-        says.setOrientation(LinearLayout.VERTICAL);
-        says.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        says.setPadding(dp(16), dp(10), dp(16), dp(11));
-        says.addView(line1);
-        says.addView(line2);
-        for (TextView t : new TextView[]{line1, line2}) { t.setTextDirection(View.TEXT_DIRECTION_RTL); t.setMaxWidth(dp(230)); }
-        says.setOnClickListener(v -> { Feel.play(v, "tap"); hush(); startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); });
-        says.setVisibility(View.GONE);
-        saysAt = at(-2, -2);
+        face = Typeface.createFromAsset(getAssets(), "fonts/say.ttf");
 
         bin = new ImageView(this);
         bin.setImageResource(R.drawable.ic_bin);
@@ -186,7 +168,6 @@ public final class BubbleService extends Service {
         rightSide = !"left".equals(store.setting("side", "left"));
         place();
         wm.addView(bin, binAt);
-        wm.addView(says, saysAt);
         wm.addView(ball, ballAt);
     }
 
@@ -213,73 +194,95 @@ public final class BubbleService extends Service {
     }
 
     private void show() {
-        ball.setVisibility(covered > 0 ? View.GONE : View.VISIBLE);
+        ball.setVisibility(away || covered > 0 ? View.GONE : View.VISIBLE);
         if (covered > 0) hush();
     }
 
     private void paint() {
         Store.Month m = store.month();
-        ball.setImageDrawable(new Eyes(m.budget > 0 ? (m.budget - m.spent) / (float) m.budget : 1));
-        String look = store.setting("look", "auto");
-        boolean dark = look.equals("night") || look.equals("auto")
-                && (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        GradientDrawable card = new GradientDrawable();
-        card.setColor(dark ? 0xFF3B3F78 : 0xFFFFF0DC);
-        card.setStroke(dp(1), dark ? 0xFF565B9C : 0xFFF3D8B8);
-        card.setCornerRadius(dp(22));
-        says.setBackground(card);
-        line1.setTextColor(dark ? 0xFFF3F1FF : 0xFF3B1420);
-        line2.setTextColor(dark ? 0xFFC9CBEE : 0xFF8A4A2C);
+        left = m.budget > 0 ? (m.budget - m.spent) / (float) m.budget : 1;
+        ball.setImageDrawable(new Eyes(left));
     }
 
-    /** Waits only while the screen is on; a dark screen has nobody to talk to. */
-    private void schedule() {
-        main.removeCallbacks(speak);
-        int every = store.number("every", 60);
-        if (every <= 0 || covered > 0 || !getSystemService(PowerManager.class).isInteractive()) return;
-        long due = spokeAt == 0 ? 1200 : spokeAt + every * 60_000L - SystemClock.elapsedRealtime();
-        main.postDelayed(speak, Math.max(1200, due));
+    private void record(View v) {
+        Feel.play(v, "tap");
+        hush();
+        startActivity(new Intent(this, QuickActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
 
     private void speak() {
-        if (covered > 0 || !getSystemService(PowerManager.class).isInteractive()) return;
-        if (getSystemService(android.app.KeyguardManager.class).isKeyguardLocked()) return; // USER_PRESENT tries again
-        boolean hide = store.on("hide", false);
-        Store.Last last = store.last();
-        if (last == null) {
-            line1.setText("لسه مفيش مشتريات متسجلة");
-            line2.setText("دوسة على العيون تسجل أول حاجة");
-        } else {
-            String name = last.name.isEmpty() ? Store.category(last.cat) : last.name;
-            // The isolate keeps an English name from reordering the Arabic around it.
-            line1.setText("آخر حاجة: \u2068" + name + "\u2069" + (hide ? "" : " بـ " + Store.money(last.amount)));
-            Store.Month m = store.month();
-            String rest = hide || m.budget <= 0 ? "" : m.spent > m.budget ? " · زيادة " + Store.money(m.spent - m.budget)
-                    : " · فاضل " + Store.money(m.budget - m.spent);
-            line2.setText(Store.ago(last.at) + rest);
-        }
+        if (says != null || away || covered > 0 || !getSystemService(PowerManager.class).isInteractive()) return;
         paint();
-        spokeAt = SystemClock.elapsedRealtime();
-        says.measure(0, 0);
-        saysAt.x = rightSide ? ballAt.x - says.getMeasuredWidth() - dp(6) : ballAt.x + ballAt.width + dp(6);
-        saysAt.y = ballAt.y + (ballAt.height - says.getMeasuredHeight()) / 2;
-        wm.updateViewLayout(says, saysAt);
-        says.setVisibility(View.VISIBLE);
-        says.setAlpha(0);
-        says.setPivotX(rightSide ? says.getMeasuredWidth() : 0);
-        says.setScaleX(.7f);
-        says.setScaleY(.7f);
-        says.animate().alpha(1).scaleX(1).scaleY(1).setDuration(260).setInterpolator(new OvershootInterpolator(1.4f)).start();
-        ball.animate().rotation(-10).setDuration(120).withEndAction(() -> ball.animate().rotation(0).setDuration(320).setInterpolator(new OvershootInterpolator(4)).start()).start();
-        main.removeCallbacks(hush);
-        main.postDelayed(hush, SPEAK_MS);
-        schedule();
+        int pal = dp(76);
+        TextView text = new TextView(this);
+        text.setText("f".equals(store.setting("sex", "m")) ? "قوليلي، إيه آخر حاجة اشتريتيها للبيت؟" : "قولي، إيه آخر حاجة اشتريتها للبيت؟");
+        text.setTextColor(0xFFFFFFFF);
+        text.setTextSize(13);
+        text.setTypeface(face);
+        text.setTextDirection(View.TEXT_DIRECTION_RTL);
+        text.setPadding(dp(14), dp(8), dp(14), dp(9));
+        text.setMaxWidth(Math.min(dp(262), screen().x - pal - dp(16)));
+        // Round all over but for the corner that points at the eyes.
+        float big = dp(18), tip = dp(5), r = rightSide ? tip : big, l = rightSide ? big : tip;
+        GradientDrawable card = new GradientDrawable();
+        card.setColor(getColor(R.color.say));
+        card.setCornerRadii(new float[]{big, big, big, big, r, r, l, l});
+        text.setBackground(card);
+
+        Eyes eyes = new Eyes(left);
+        ImageView face = new ImageView(this);
+        face.setImageDrawable(eyes);
+        LinearLayout box = new LinearLayout(this);
+        box.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        box.setGravity(Gravity.CENTER_VERTICAL);
+        box.setClipChildren(false);
+        box.addView(text, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams beside = new LinearLayout.LayoutParams(pal, pal);
+        if (rightSide) beside.leftMargin = -dp(3); else beside.rightMargin = -dp(3);
+        box.addView(face, rightSide ? 1 : 0, beside);
+        for (View v : new View[]{text, face}) v.setOnClickListener(this::record);
+
+        box.measure(0, 0);
+        WindowManager.LayoutParams p = at(box.getMeasuredWidth(), box.getMeasuredHeight());
+        int out = (pal - ballAt.width) / 2, x = rightSide ? ballAt.x + ballAt.width + out - p.width : ballAt.x - out;
+        p.x = Math.max(0, Math.min(screen().x - p.width, x));
+        p.y = ballAt.y + (ballAt.height - p.height) / 2;
+        says = box;
+        wm.addView(box, p);
+
+        face.setScaleX(.4f);
+        face.setScaleY(.4f);
+        face.setAlpha(0f);
+        text.setAlpha(0f);
+        text.setTranslationX(dp(rightSide ? 12 : -12));
+        ball.animate().alpha(0).setDuration(140).start();
+        face.animate().alpha(1).scaleX(1).scaleY(1).setDuration(420).setInterpolator(new OvershootInterpolator(1.4f)).start();
+        text.animate().alpha(1).translationX(0).setStartDelay(200).setDuration(280).start();
+        blink = ValueAnimator.ofFloat(0, 1, 0);
+        blink.setStartDelay(900);
+        blink.setDuration(320);
+        blink.addUpdateListener(a -> eyes.blink((float) a.getAnimatedValue()));
+        blink.start();
+        main.postDelayed(fade, SPEAK_MS);
+    }
+
+    /** The question slips back into the button. */
+    private void fade() {
+        if (says == null) return;
+        says.animate().alpha(0).setDuration(260).withEndAction(this::hush).start();
+        ball.animate().alpha(1).setDuration(260).start();
     }
 
     private void hush() {
-        main.removeCallbacks(hush);
-        says.animate().cancel();
-        says.setVisibility(View.GONE);
+        main.removeCallbacks(fade);
+        if (says == null) return;
+        View old = says;
+        says = null;
+        blink.cancel();
+        old.animate().cancel();
+        wm.removeViewImmediate(old);
+        ball.animate().cancel();
+        ball.setAlpha(1f);
     }
 
     private final class Drag implements View.OnTouchListener {
@@ -304,7 +307,7 @@ public final class BubbleService extends Service {
                     if (e.getActionMasked() == MotionEvent.ACTION_UP) follow(v, e);
                     v.animate().scaleX(1).scaleY(1).setDuration(120).start();
                     bin.setVisibility(View.GONE);
-                    if (moving && onBin) { Feel.play(v, "heavy"); store.put("bubble", "0"); stopSelf(); return true; }
+                    if (moving && onBin) { Feel.play(v, "heavy"); away = true; place(); wm.updateViewLayout(ball, ballAt); show(); return true; }
                     if (moving) settle();
                     else if (e.getActionMasked() == MotionEvent.ACTION_UP) v.performClick();
                     return true;

@@ -7,18 +7,18 @@ const mock=seed=>{
   const srt=()=>st.items.sort((a,b)=>b.at-a.at);
   const N={all:()=>JSON.stringify({...st,items:srt(),overlay:!!st.ov,dark:!!st.dark,version:'1.0'}),put:(k,v)=>{st.settings[k]=v},
     save:j=>{const i=JSON.parse(j);st.items=st.items.filter(x=>x.id!==i.id);st.items.push(i);return true},remove:id=>{st.items=st.items.filter(x=>x.id!==id)},
-    budget:(k,v)=>{st.budgets[k]=v;return true},bubble:on=>{st.ov=on;st.settings.bubble=on?'1':'0';setTimeout(refresh)}};
+    budget:(k,v)=>{st.budgets[k]=v;return true},bubble:on=>{st.ov=on;st.settings.eyes=on?'1':'0';setTimeout(refresh)}};
   window.Native=new Proxy({},{get:(_,k)=>(...a)=>{calls.push([k,...a]);return N[k]&&N[k](...a)}})};
 const NOW=new Date(2026,11,18,16,20).getTime(),D=864e5;
 const seed=()=>{const names=[['لبن','groc',45],['عيش فينو','bread',20],['فراخ','meat',210],['طماطم وخيار','veg',65],['كهربا','bills',480],['بنزين','move',300],['مسحوق غسيل','clean',185],['جبنة رومي','groc',160],['دوا الضغط','health',240],['درس الماث','edu',350],['موز','veg',40],['لبن','groc',45],['لحمة','meat',420],['بيتزا','eat',260]];
   const items=[];let n=0;for(let d=0;d<175;d++)for(let j=0;j<(d%3?1:2);j++){const x=names[(n*5+d)%names.length];items.push({id:'seed'+n++,amount:x[2]*100+(d%4)*500,name:x[0],cat:x[1],at:NOW-d*D-j*36e5-14e5})}
-  return{settings:{done:'1',look:'day'},items,budgets:{'2026-07':700000}}};
+  return{settings:{done:'1',look:'day',sex:'m'},items,budgets:{'2026-07':700000}}};
 (async()=>{
   const b=await chromium.launch(),errs=[];
   const open=async(s,o={})=>{const c=await b.newContext({viewport:{width:o.w||390,height:o.h||844}});const p=await c.newPage();p.setDefaultTimeout(6000);p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));await p.clock.install({time:NOW});await p.addInitScript(mock,s);await p.goto(page0+(o.q?'?q':''));await p.clock.runFor(o.splash?0:2500);await p.waitForTimeout(500);return p};
-  const shot=(p,n)=>p.screenshot({path:`${out}/${n}.png`});
+  const shot=async(p,n)=>{if(!/^(sw|mv|splash)/.test(n))await p.waitForTimeout(650);await p.screenshot({path:`${out}/${n}.png`})};
   const tests={
-  async first(){let p=await open(null);await shot(p,'w1');await p.click('[data-wiz="1"]');await p.click('[data-wiz="2"]');assert.equal(await p.locator('#wv').count(),1,'empty budget must not pass');
+  async first(){let p=await open(null);await shot(p,'w1');await p.click('[data-wiz="1"]');assert.equal(await p.locator('#wv').count(),0,'the wording must be chosen first');await p.click('[data-sex="f"]');assert((await p.innerText('h2')).includes('بيكي'));await p.click('[data-wiz="1"]');await p.click('[data-wiz="2"]');assert.equal(await p.locator('#wv').count(),1,'empty budget must not pass');
   await p.click('[data-sum="6000"]');assert.equal(await p.inputValue('#wv'),'6000');await p.fill('#wv','٨٠٠٠');assert.equal(await p.inputValue('#wv'),'8000');await shot(p,'w2');await p.click('[data-wiz="2"]');await p.click('[data-day="25"]');await shot(p,'w3');await p.click('[data-wiz="3"]');await shot(p,'w4');await p.click('[data-act="wb"]');await p.clock.runFor(100);await p.click('[data-wiz="4"]');
   assert.deepEqual(await p.evaluate(()=>st.budgets),{'2026-11':800000});assert(await p.locator('.home.g0').count());await shot(p,'empty');
   // record
@@ -41,7 +41,7 @@ const seed=()=>{const names=[['لبن','groc',45],['عيش فينو','bread',20]
   await p.clock.runFor(8000);await p.click('.last');await feels('heavy',()=>p.click('[data-act="del"]'));await feels('done',()=>p.click('#toast button'));
   await feels('tap',()=>p.click('.top [data-go="set"]'));await feels('off',()=>p.click('[data-sw="sound"]'));await feels('on',()=>p.click('[data-sw="sound"]'));await feels('',()=>p.click('[data-seg="look"][data-v="night"]'));await feels('',()=>p.click('[data-act="start"]'));await feels('',()=>p.click('[data-day="5"]'));await p.click('[data-act="budget"]');await p.fill('#bv','');await feels('',()=>p.click('[data-act="budgetOk"]'));await p.fill('#bv','7500');await feels('',()=>p.click('[data-act="budgetOk"]'))},
   // the sky and the shutters follow the money, and never go back up while it falls
-  async sky(){for(const[left,g]of[[1,0],[.82,0],[.57,1],[.3,2],[.02,2],[0,3]]){const s=left<1?[{id:'a1',amount:Math.round(7e5*(1-left)),name:'لحمة',cat:'meat',at:NOW-18e5}]:[];const p=await open({settings:{done:'1',look:'day'},items:s,budgets:{'2026-01':700000}});assert(await p.locator('.home.g'+g).count(),'sky at '+left);await shot(p,'k'+Math.round(left*100));
+  async sky(){for(const[left,g]of[[1,0],[.82,0],[.57,1],[.3,2],[.02,2],[0,3]]){const s=left<1?[{id:'a1',amount:Math.round(7e5*(1-left)),name:'لحمة',cat:'meat',at:NOW-18e5}]:[];const p=await open({settings:{done:'1',look:'day',sex:'m'},items:s,budgets:{'2026-01':700000}});assert(await p.locator('.home.g'+g).count(),'sky at '+left);await shot(p,'k'+Math.round(left*100));
     if(left===1)assert(await p.evaluate(()=>{for(let q=1,b=-1;q>=0;q-=.01){const v=shut(Math.max(0,q));if(v<b)return false;b=v}return true}));await p.context().close()}},
   // a full history
   async full(){const p=await open(seed());await shot(p,'home');const total=await p.evaluate(()=>{const a=+new Date(2026,11,1);return st.items.filter(i=>i.at>=a).reduce((n,i)=>n+i.amount,0)});
@@ -63,12 +63,15 @@ const seed=()=>{const names=[['لبن','groc',45],['عيش فينو','bread',20]
   await drag(200,450,-120,0,'sw1');assert.equal(await p.evaluate(()=>tab),'list');assert(await p.isHidden('#sheet'));
   await drag(200,450,120,0);assert.equal(await m(),'2026-12','no month after this one');await drag(200,450,-120,0,'sw2');assert.equal(await m(),'2026-11');assert(await p.isHidden('#sheet'),'a swipe must not open what is under it');await drag(200,450,120,0);assert.equal(await m(),'2026-12');
   await p.click('.ctl [data-go="home"]');await drag(200,450,120,0);assert.equal(await p.evaluate(()=>tab),'stats');await drag(200,300,-120,0);assert.equal(await m(),'2026-11');assert.equal(await p.evaluate(()=>tab),'stats');await p.click('.top [data-go="home"]');
-  await p.click('.add');await p.waitForTimeout(400);await drag(120,60,0,160,'sw3');assert(await p.isHidden('#sheet'));assert.equal(await p.locator('.bye').count(),0,'the closed page must go');
+  await p.click('.add');await p.waitForTimeout(400);await p.evaluate(()=>{closeSheet();document.querySelector('.bye').getAnimations()[0].pause()});assert(await p.evaluate(()=>[...document.querySelectorAll('.bye clipPath')].every(c=>c.id)),'the falling house must keep its shutters in place');await p.evaluate(()=>document.querySelector('.bye').remove());await p.click('.add');await p.waitForTimeout(400);await drag(120,60,0,160,'sw3');assert(await p.isHidden('#sheet'));assert.equal(await p.locator('.bye').count(),0,'the closed page must go');
   await p.click('.add');await p.fill('#av','65');await p.waitForTimeout(400);await drag(120,60,0,160);assert.equal(await p.inputValue('#av'),'65','typed text must stay');await p.click('[data-act="cancel"]');
   await p.click('[data-go="set"]');await p.click('[data-act="budget"]');await p.waitForTimeout(400);await drag(200,60,0,160);assert(await p.isHidden('#pop'));
   // stills of a page on its way in
   await p.click('.top [data-go="home"]');await p.evaluate(()=>{go('stats');document.getAnimations().forEach(a=>{a.pause();a.currentTime=110})});await shot(p,'mv1');await p.evaluate(()=>{go('home');go('list');month('2026-11');document.getAnimations().forEach(a=>{a.pause();a.currentTime=60})});await shot(p,'mv2')},
   async still(){const c=await b.newContext({reducedMotion:'reduce'}),p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));await p.addInitScript(mock,seed());await p.goto(page0);await p.waitForTimeout(900);await p.click('.add');await p.click('[data-act="cancel"]');assert.equal(await p.locator('.bye').count(),0);assert(await p.locator('.home').count())},
+  // someone who updates is asked once how to be spoken to
+  async who(){const d=seed();delete d.settings.sex;const p=await open(d);assert(await p.isVisible('#who'));await shot(p,'who');await p.click('[data-sex="f"]');await p.waitForTimeout(500);assert(await p.isHidden('#pop'));assert((await p.innerText('.per')).includes('تقدري'));await p.click('[data-go="set"]');assert((await p.innerText('[data-act="who"]')).includes('أنثى'));await p.click('[data-act="who"]');await p.waitForTimeout(500);await p.click('[data-sex="m"]');assert((await p.innerText('[data-act="who"]')).includes('ذكر'));
+  const q=await open(null,{w:320,h:568});await shot(q,'who2');assert(await q.evaluate(()=>[...document.querySelectorAll('.gnd button')].every(b=>b.getBoundingClientRect().bottom<=innerHeight)),'first page cut on a small phone')},
   async splash(){const p=await open(seed(),{splash:1});await shot(p,'splash')}};
   // Each works on pages of its own, so they run side by side.
   const bad=(await Promise.all(Object.entries(tests).map(([n,f])=>f().then(()=>0,e=>{console.error(n+':',e);return 1})))).some(Boolean);

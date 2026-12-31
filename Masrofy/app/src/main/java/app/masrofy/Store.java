@@ -11,8 +11,6 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
 import java.util.Calendar;
 import java.util.Locale;
 
@@ -115,21 +113,7 @@ final class Store extends SQLiteOpenHelper {
         return items.length();
     }
 
-    static final class Last { String name, cat; long amount, at; }
-
-    synchronized Last last() {
-        try (Cursor c = getReadableDatabase().rawQuery("SELECT name,cat,amount,at FROM items ORDER BY at DESC, rowid DESC LIMIT 1", null)) {
-            if (!c.moveToFirst()) return null;
-            Last l = new Last();
-            l.name = c.getString(0);
-            l.cat = c.getString(1);
-            l.amount = c.getLong(2);
-            l.at = c.getLong(3);
-            return l;
-        }
-    }
-
-    static final class Month { long budget, spent; double elapsed; }
+    static final class Month { long budget, spent; }
 
     /** The current budget month. It starts on the day the user picked, not always on the 1st. */
     synchronized Month month() {
@@ -143,7 +127,6 @@ final class Store extends SQLiteOpenHelper {
         String key = String.format(Locale.US, "%04d-%02d", from.get(Calendar.YEAR), from.get(Calendar.MONTH) + 1);
         Month m = new Month();
         long a = from.getTimeInMillis(), b = to.getTimeInMillis();
-        m.elapsed = (System.currentTimeMillis() - a) / (double) (b - a);
         SQLiteDatabase db = getReadableDatabase();
         try (Cursor c = db.rawQuery("SELECT COALESCE(SUM(amount),0) FROM items WHERE at>=? AND at<?", new String[]{"" + a, "" + b})) {
             c.moveToFirst();
@@ -153,48 +136,5 @@ final class Store extends SQLiteOpenHelper {
             if (c.moveToFirst()) m.budget = c.getLong(0);
         }
         return m;
-    }
-
-    /** Same rule as mood() in app.js. */
-    static String mood(Month m) {
-        if (m.budget <= 0) return "ok";
-        double r = m.spent / (double) m.budget;
-        return r >= 1 ? "over" : r >= .85 || (r > .3 && r > m.elapsed + .15) ? "care" : "ok";
-    }
-
-    static String money(long piastres) {
-        return new DecimalFormat("#,##0.##", new DecimalFormatSymbols(Locale.US)).format(piastres / 100.0) + " ج";
-    }
-
-    static String ago(long at) {
-        long min = Math.max(0, (System.currentTimeMillis() - at) / 60000);
-        if (min < 2) return "دلوقتي";
-        if (min < 60) return "من " + count(min, "دقيقة", "دقيقتين", "دقايق");
-        if (min < 24 * 60) return "من " + count(min / 60, "ساعة", "ساعتين", "ساعات");
-        return "من " + count(min / 1440, "يوم", "يومين", "أيام");
-    }
-
-    private static String count(long n, String one, String two, String few) {
-        return n == 1 ? one : n == 2 ? two : n + " " + (n <= 10 ? few : one);
-    }
-
-    static String category(String id) {
-        switch (id) {
-            case "groc": return "بقالة";
-            case "veg": return "خضار وفاكهة";
-            case "meat": return "لحوم وفراخ";
-            case "bread": return "عيش ومخبوزات";
-            case "clean": return "منظفات";
-            case "bills": return "فواتير";
-            case "rent": return "إيجار وأقساط";
-            case "move": return "مواصلات";
-            case "health": return "أدوية وعلاج";
-            case "edu": return "مدارس ودروس";
-            case "eat": return "أكل بره";
-            case "wear": return "لبس";
-            case "fix": return "أجهزة وصيانة";
-            case "fun": return "خروج وهدايا";
-            default: return "حاجات تانية";
-        }
     }
 }

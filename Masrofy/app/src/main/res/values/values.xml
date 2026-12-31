@@ -1,7 +1,8 @@
 <resources>
-    <string name="add">سجل حاجة</string>
+    <string name="add">تسجيل حاجة</string>
     <color name="sky">#FF9D6B</color>
     <color name="icon">#1F8A7D</color>
+    <color name="say">#17766B</color>
     <color name="brand">#D8432F</color>
     <style name="App" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/sky</item>

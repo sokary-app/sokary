@@ -17,13 +17,17 @@ final class Eyes extends Drawable {
     private final Path round = new Path();
     /** Same steps as stage() and shut() in house.js. */
     private final int stage;
-    private final float shut;
+    private final float open;
+    private float shut;
 
     Eyes(float left) {
         stage = left > .8f ? 0 : left > .45f ? 1 : left > 0 ? 2 : 3;
-        shut = stage == 0 ? 0 : stage == 1 ? .08f + (.8f - left) * .74f : stage == 2 ? .34f + (.45f - left) * 1.02f : 1;
+        open = shut = stage == 0 ? 0 : stage == 1 ? .08f + (.8f - left) * .74f : stage == 2 ? .34f + (.45f - left) * 1.02f : 1;
         round.addCircle(100, 100, 92, Path.Direction.CW);
     }
+
+    /** 0 as the money has it, 1 closed. */
+    void blink(float by) { shut = open + (1 - open) * by; invalidateSelf(); }
 
     private Paint fill(int color) {
         ink.setShader(null);

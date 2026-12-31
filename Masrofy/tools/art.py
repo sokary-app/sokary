@@ -5,7 +5,7 @@ import math, os, re, struct, sys, wave
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app/src/main')
 ICONS = dict(home='house', list='receipt-text', stats='chart-column', set='settings-2', plus='plus', check='check',
   x='x', trash='trash-2', edit='pencil', search='search', next='chevron-left', prev='chevron-right', cal='calendar-days',
-  wallet='wallet', user='user-round', look='sun-moon', sound='volume-2', feel='vibrate', sun='sun', moon='moon', mute='bell-off', up='arrow-up', down='arrow-down', same='equal', left='hourglass', warn='triangle-alert', avg='gauge', cart='shopping-cart', often='repeat', six='calendar-range', phone='smartphone', save='download', load='upload', table='table-2',
+  wallet='wallet', user='user-round', mars='mars', venus='venus', look='sun-moon', sound='volume-2', feel='vibrate', sun='sun', moon='moon', mute='bell-off', up='arrow-up', down='arrow-down', same='equal', left='hourglass', warn='triangle-alert', avg='gauge', cart='shopping-cart', often='repeat', six='calendar-range', phone='smartphone', save='download', load='upload', table='table-2',
   bubble='message-circle', clock='clock', hide='eye-off', repeat='repeat', info='info', full='maximize-2', today='hand-coins',
   groc='shopping-basket', veg='carrot', meat='drumstick', bread='croissant', clean='spray-can', bills='zap', rent='key-round',
   move='bus', health='pill', edu='graduation-cap', eat='utensils', wear='shirt', fix='wrench', fun='gift', other='shapes')

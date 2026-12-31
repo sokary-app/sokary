@@ -61,11 +61,13 @@ const typed=e=>{const v=digits(e.value).replace(/[^\d.]/g,'');const[a,...b]=v.sp
 // The sensations are listed in Feel.java. Only moves that matter have one, and settings have none but the switches and the way in.
 const quiet=()=>tab==='set'&&!wiz&&$('sheet').hidden,feel=k=>{if(!quiet()||k==='on'||k==='off')Native.feel(k)};
 const press=b=>{const d=b.dataset;if(b.getAttribute('aria-pressed')==='true'||b.hasAttribute('aria-current'))return;
-  if('new'in d||d.go==='set'||(d.go&&b.closest('.ctl')))Native.feel('tap');else if(d.pick||d.date||d.day)feel('pick')};
+  if('new'in d||d.go==='set'||(d.go&&b.closest('.ctl')))Native.feel('tap');else if(d.pick||d.date||d.day||d.sex)feel('pick')};
 
 /* ---------- shell ---------- */
+// The wording for a man or for a woman.
+const her=()=>S('sex')==='f',y=(m,f)=>her()?f:m;
 let tT;
-window.toast=(t,undo)=>{const e=$('toast');e.innerHTML=`<span>${esc(t)}</span>`+(undo?'<button>رجّعها</button>':'');if(undo)e.lastChild.onclick=()=>{e.className='';feel('done');undo()};e.className='on';clearTimeout(tT);tT=setTimeout(()=>e.className='',undo?5500:2600)};
+window.toast=(t,undo)=>{const e=$('toast');e.innerHTML=`<span>${esc(t)}</span>`+(undo?`<button>${y('رجّعها','رجّعيها')}</button>`:'');if(undo)e.lastChild.onclick=()=>{e.className='';feel('done');undo()};e.className='on';clearTimeout(tT);tT=setTimeout(()=>e.className='',undo?5500:2600)};
 window.setInsets=(t,r,b,l,k)=>{for(const[n,v]of[['t',t],['r',r],['b',k?0:b],['l',l],['k',k]])R.style.setProperty('--i'+n,v+'px');if(k)setTimeout(()=>{const a=document.activeElement;if(a&&a.tagName==='INPUT')a.scrollIntoView({block:'nearest'})},60)};
 const night=()=>{const l=S('look','auto');return l==='night'||(l==='auto'&&!!D.dark)};
 // Dark clock on a light sky, dark buttons on a light wall.
@@ -93,7 +95,7 @@ const draw=()=>{
 const share=(k=now())=>{const b=budget(k);return b?Math.max(0,1-sum(of(k))/b):1};
 const ib=(attr,icon,t)=>`<button class="ib" ${attr} aria-label="${t}">${ic(icon)}</button>`;
 const headr=(t,b)=>`<header class="top"><h1>${t}</h1>${b}</header>`;
-const ctl=()=>{const b=(t,i,n)=>tab===t?ib('data-go="home"','home','الرئيسية'):ib(`data-go="${t}"`,i,n);return`<nav class="ctl">${b('list','list','المشتريات')}<button class="add" data-new aria-label="سجل حاجة">${ic('plus')}</button>${b('stats','stats','الإحصائيات')}</nav>`};
+const ctl=()=>{const b=(t,i,n)=>tab===t?ib('data-go="home"','home','الرئيسية'):ib(`data-go="${t}"`,i,n);return`<nav class="ctl">${b('list','list','المشتريات')}<button class="add" data-new aria-label="${y('سجل','سجلي')} حاجة">${ic('plus')}</button>${b('stats','stats','الإحصائيات')}</nav>`};
 const win=(on,k,c='')=>`<span class="wn ${on?'on':''} ${c}">${ic(k)}</span>`;
 const roof=inner=>`<div class="roof"><svg viewBox="0 0 390 96" aria-hidden="true"><path class="rd" d="M286 0h32v60h-32Z"/><path class="rf" d="M10 84L58 14H332L380 84Z"/><path class="rl" d="M27 64H363M42 40H348"/></svg>${inner}</div>`;
 const months=()=>`<div class="mon"><button data-mon="-1" aria-label="الشهر اللي قبله">${ic('prev')}</button><b>${monName(mon)}</b><button data-mon="1" aria-label="الشهر اللي بعده"${mon>=now()?' disabled':''}>${ic('next')}</button></div>`;
@@ -102,10 +104,10 @@ const months=()=>`<div class="mon"><button data-mon="-1" aria-label="الشهر 
 const big=t=>`<span class="big${t.length>9?' s':t.length>6?' l':''}">${t}</span>`;
 const home=()=>{
   const k=now(),[a,z]=range(k),spent=sum(of(k)),b=budget(k),t=Date.now(),days=Math.max(1,apart(t,z)),m=mood(spent,b,(t-a)/(z-a)),left=b-spent,p=share(),g=stage(p),last=D.items[0],over=b&&left<=0;
-  const say=!b?'اتصرف الشهر ده':over?'المصروف خلص، والبيت نام':p<.25?'خد بالك، الليل قرّب':m==='care'?'خد بالك، الصرف أسرع من الشهر':spent?'فاضل في البيت':'البيت صاحي';
-  const sub=!b?`<button class="chip" data-act="budget">${ic('wallet')}حدد مصروف الشهر</button>`:over&&left<0?`صرفت ${num(-left)} ج زيادة`:spent?`من ${num(b)} ج`:'شهر جديد، بداية جديدة';
-  const info=saved?`<div class="came"><b dir="auto">دخل البيت: ${esc(saved.name||CN[saved.cat])}</b><span>${num(saved.amount)} ج، ${CN[saved.cat]}</span></div><div class="after"><button class="ghost" data-act="undo">رجّعها</button><button class="btn" data-new>${ic('plus')}حاجة كمان</button></div>`
-    :`<div class="info">${last?`<button class="last" data-edit="${last.id}"><span>آخر حاجة دخلت البيت</span><b dir="auto">${esc(label(last))}، ${num(last.amount)} ج</b></button>`:`<button class="last" data-new><span>أول حاجة في الشهر</span><b>سجلها</b></button>`}<div class="per"><span>${!b?'فاضل على الشهر':over?'البيت يصحى بعد':'تقدر في اليوم'}</span><b>${b&&!over?num(Math.floor(left/days/100)*100)+' ج':count(days,'يوم واحد','يومين','أيام').replace(/^(\d\d+) يوم واحد$/,'$1 يوم')}</b></div></div>${ctl()}`;
+  const say=!b?'اتصرف الشهر ده':over?'المصروف خلص، والبيت نام':p<.25?y('خد','خدي')+' بالك، الليل قرّب':m==='care'?y('خد','خدي')+' بالك، الصرف أسرع من الشهر':spent?'فاضل في البيت':'البيت صاحي';
+  const sub=!b?`<button class="chip" data-act="budget">${ic('wallet')}${y('حدد','حددي')} مصروف الشهر</button>`:over&&left<0?`${y('صرفت','صرفتي')} ${num(-left)} ج زيادة`:spent?`من ${num(b)} ج`:'شهر جديد، بداية جديدة';
+  const info=saved?`<div class="came"><b dir="auto">دخل البيت: ${esc(saved.name||CN[saved.cat])}</b><span>${num(saved.amount)} ج، ${CN[saved.cat]}</span></div><div class="after"><button class="ghost" data-act="undo">${y('رجّعها','رجّعيها')}</button><button class="btn" data-new>${ic('plus')}حاجة كمان</button></div>`
+    :`<div class="info">${last?`<button class="last" data-edit="${last.id}"><span>آخر حاجة دخلت البيت</span><b dir="auto">${esc(label(last))}، ${num(last.amount)} ج</b></button>`:`<button class="last" data-new><span>أول حاجة في الشهر</span><b>${y('سجلها','سجليها')}</b></button>`}<div class="per"><span>${!b?'فاضل على الشهر':over?'البيت يصحى بعد':y('تقدر','تقدري')+' في اليوم'}</span><b>${b&&!over?num(Math.floor(left/days/100)*100)+' ج':count(days,'يوم واحد','يومين','أيام').replace(/^(\d\d+) يوم واحد$/,'$1 يوم')}</b></div></div>${ctl()}`;
   return`<main class="scr fix home g${g} ${m}">${LAND(g)}${headr(dm(t),ib('data-go="set"','set','الضبط'))}<div class="left"><span>${say}</span>${big(num(b?Math.max(0,left):spent))}<span>${sub}</span></div><div class="yard">${HOUSE(p,saved?'got':'',saved?BAG(saved.cat):'')}</div><section class="gnd">${info}</section></main>`};
 let sT;
 const unsave=()=>{clearTimeout(sT);saved=null;draw()};
@@ -120,11 +122,11 @@ const list=()=>{
   let h=flt?`<button class="only" data-flt="">${ic(flt)}<b>${CN[flt]}</b><span>${num(sum(l))} ج</span>${ic('x')}</button>`:'',cur=0;
   for(const i of l.slice(0,limit)){const d=day0(i.at);if(d!==cur){h+=`<div class="floor"><span>${dayName(i.at)}</span><span>${num(tot[d])} ج</span></div>`;cur=d}h+=item(i,apart(i.at,Date.now())?CN[cat(i.cat)]:ago(i.at))}
   if(!l.length)h+=`<div class="none">${win(0,'cart')}<b>${flt?'مفيش حاجة من النوع ده':'البيت فاضي الشهر ده'}</b><span>زرار + بيدخّل أول حاجة</span></div>`;
-  return`<main class="scr sky">${headr('المشتريات',ib('data-act="seek"','search','دور على حاجة'))}<div class="bld">${roof(months())}<div class="wall"><div class="in">${h}${l.length>limit?'<button class="more" data-act="more">أقدم من كده</button>':''}</div></div></div><div class="base">${ctl()}</div></main>`};
+  return`<main class="scr sky">${headr('المشتريات',ib('data-act="seek"','search',y('دور','دوري')+' على حاجة'))}<div class="bld">${roof(months())}<div class="wall"><div class="in">${h}${l.length>limit?'<button class="more" data-act="more">أقدم من كده</button>':''}</div></div></div><div class="base">${ctl()}</div></main>`};
 const sought=()=>{
   const q=norm(find);if(!q)return['',''];
   const l=D.items.filter(i=>norm(i.name+' '+CN[cat(i.cat)]).includes(q)),here=l.length&&l.every(i=>keyOf(i.at)===now());
-  if(!l.length)return['<span>مفيش حاجة بالاسم ده</span>','<div class="none"><b>جرب كلمة أقصر</b></div>'];
+  if(!l.length)return['<span>مفيش حاجة بالاسم ده</span>',`<div class="none"><b>${y('جرب','جربي')} كلمة أقصر</b></div>`];
   return[`<span dir="auto">«${esc(find.trim())}» خد منك${here?' الشهر ده':''}</span><b>${num(sum(l))} ج</b><span>${count(l.length,'مرة واحدة','مرتين','مرات').replace(/^(\d\d+) مرة واحدة$/,'$1 مرة')}${here?'':' من أول التسجيل'}</span>`,l.slice(0,limit).map(i=>item(i,dayName(i.at))).join('')+(l.length>limit?'<button class="more" data-act="more">أقدم من كده</button>':'')]};
 const search=()=>{const o=sought();return`<main class="scr paper"><div class="hd g2">${LAND(2)}${headr('بندور على إيه؟',ib('data-act="seek"','x','قفل'))}<label class="find">${ic('search')}<input id="find" placeholder="لبن، كهربا، لحوم" aria-label="اسم الحاجة" value="${esc(find)}" autocomplete="off" enterkeyhint="search"></label><div class="mini">${HOUSE(.3)}<div class="sum" id="sum">${o[0]}</div></div></div><div id="found" class="hits">${o[1]}</div></main>`};
 
@@ -156,10 +158,9 @@ const pane=(attr,on,k,t,v)=>`<button class="pane" ${attr}><span class="wn on">${
 const sw=(k,on,icon,t,yes='شغال')=>pane(`role="switch" aria-checked="${on}" data-sw="${k}"`,on,icon,t,on?yes:'مقفول');
 const seg=(k,name,opts,v)=>`<div class="seg" role="group" aria-label="${name}">${opts.map(([x,h,t])=>`<button data-seg="${k}" data-v="${x}" aria-pressed="${String(v)===x}" aria-label="${t}">${h}</button>`).join('')}</div>`;
 let tried=false;
-const help=()=>tried&&!D.overlay?`<div class="note"><span>الزر العائم محتاج إذن «الظهور فوق التطبيقات الأخرى». لو الإذن مقفول ومش بيتفتح: إعدادات التطبيق، بعدين ⋮ فوق، بعدين «السماح بالإعدادات المقيدة»، وبعدها شغّله من تاني.</span><button data-act="app">إعدادات التطبيق</button></div>`:'';
-const set=()=>{const on=S('bubble')==='1'&&D.overlay,b=budget(now()),tl=(a,i,t)=>`<button data-act="${a}">${ic(i)}${t}</button>`;
-  return`<main class="scr sky set">${headr('الضبط',ib('data-go="home"','x','قفل'))}<div class="bld">${roof('')}<div class="wall panes">${pane('data-act="budget"',1,'wallet','المصروف',b?num(b)+' ج':'حدده')}${pane('data-act="start"',1,'cal','بداية الشهر','يوم '+start())}${sw('bubble',on,'bubble','الزر العائم')}${sw('hide',S('hide')==='1','hide','إخفاء المبالغ','في الزر العائم')}${sw('sound',S('sound','1')==='1','sound','الصوت')}${sw('feel',S('feel','1')==='1','feel','الاهتزاز')}${help()}</div></div><section class="gnd">
-${on?`<span class="cap">يفكرني بآخر حاجة كل</span>${seg('every','يفكرني كل',[['30','½ س','نص ساعة'],['60','1 س','ساعة'],['180','3 س','3 ساعات'],['0',ic('mute'),'ساكت']],S('every','60'))}`:''}
+const help=()=>tried&&!D.overlay?`<div class="note"><span>الزر العائم محتاج إذن «الظهور فوق التطبيقات الأخرى». لو الإذن مقفول ومش بيتفتح: إعدادات التطبيق، بعدين ⋮ فوق، بعدين «السماح بالإعدادات المقيدة»، وبعدها ${y('شغّله','شغّليه')} من تاني.</span><button data-act="app">إعدادات التطبيق</button></div>`:'';
+const set=()=>{const on=S('eyes','1')==='1'&&D.overlay,b=budget(now()),tl=(a,i,t)=>`<button data-act="${a}">${ic(i)}${t}</button>`;
+  return`<main class="scr sky set">${headr('الضبط',ib('data-go="home"','x','قفل'))}<div class="bld">${roof('')}<div class="wall panes">${pane('data-act="budget"',1,'wallet','المصروف',b?num(b)+' ج':y('حدده','حدديه'))}${pane('data-act="start"',1,'cal','بداية الشهر','يوم '+start())}${sw('bubble',on,'bubble','الزر العائم')}${pane('data-act="who"',1,her()?'venus':'mars','النوع',her()?'أنثى':'ذكر')}${sw('sound',S('sound','1')==='1','sound','الصوت')}${sw('feel',S('feel','1')==='1','feel','الاهتزاز')}${help()}</div></div><section class="gnd">
 ${seg('look','المظهر',[['day',ic('sun')+'نهار','نهار'],['night',ic('moon')+'ليل','ليل'],['auto',ic('phone')+'تلقائي','زي الموبايل']],S('look','auto'))}
 <div class="tools">${tl('save','save','حفظ نسخة')}${tl('load','load','رجوع نسخة')}${tl('csv','table','ملف Excel')}</div><span class="cap ver">${S('backup')?'آخر نسخة: '+dayName(+S('backup'))+' · ':''}Masrofy ${esc(D.version||'')}</span></section></main>`};
 
@@ -167,7 +168,7 @@ ${seg('look','المظهر',[['day',ic('sun')+'نهار','نهار'],['night',ic
 const pop=(h,focus)=>{$('pop').innerHTML=h;$('pop').hidden=false;bars();if(focus){$(focus).focus();Native.keyboard()}};
 // A page that closes drops out of sight. Its copy is out of reach of touch and of $() while it falls.
 const drop=id=>{const e=$(id),y=e.style.transform;e.style.transform=e.style.transition='';
-  if(!e.hidden&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const g=document.createElement('div'),t=e.scrollTop;g.className='bye';g.inert=true;g.append(...e.childNodes);g.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));g.style.setProperty('--y',y.replace(/[^\d.]/g,'')*1+'px');document.querySelectorAll('.bye').forEach(x=>x.remove());document.body.append(g);g.scrollTop=t;g.onanimationend=v=>{if(v.target===g)g.remove()}}
+  if(!e.hidden&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const g=document.createElement('div'),t=e.scrollTop;g.className='bye';g.inert=true;g.append(...e.childNodes);g.querySelectorAll('[id]').forEach(x=>x.closest('svg')||x.removeAttribute('id'));g.style.setProperty('--y',y.replace(/[^\d.]/g,'')*1+'px');document.querySelectorAll('.bye').forEach(x=>x.remove());document.body.append(g);g.scrollTop=t;g.onanimationend=v=>{if(v.target===g)g.remove()}}
   e.hidden=true;e.innerHTML=''};
 const closePop=()=>{drop('pop');bars()};
 const over=(t,say,body)=>`<div class="scr fix g0" role="dialog" aria-modal="true">${LAND(0)}${headr(t,ib('data-act="shut"','x','قفل'))}<div class="left"><span>${say}</span></div><div class="yard">${HOUSE(1)}</div><section class="body">${body}</section></div>`;
@@ -175,6 +176,8 @@ const amount=(id,v)=>`<label class="amt"><input id="${id}" inputmode="decimal" a
 const quickSums=`<div class="sums">${[5e3,6e3,8e3,1e4].map(n=>`<button data-sum="${n}">${n.toLocaleString('en-US')}</button>`).join('')}</div>`;
 const shake=id=>{const e=$(id).parentElement;e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake');feel('no');$(id).focus()};
 const askBudget=()=>{pop(over('مصروف الشهر','البيت بيصحى كل شهر بـ',`${amount('bv',budget(now()))}${quickSums}<button class="btn" data-act="budgetOk">${ic('check')}حفظ</button><p>بيتكرر لوحده كل شهر. الشهور اللي فاتت بتفضل زي ما هي.</p>`),budget(now())?'':'bv');$('bv').oninput=e=>typed(e.target);$('bv').onkeydown=e=>{if(e.key==='Enter')act.budgetOk()}};
+const who=()=>`<div class="who" id="who" role="group" aria-label="النوع">${[['m','mars','ذكر'],['f','venus','أنثى']].map(([v,i,t])=>`<button data-sex="${v}" aria-pressed="${S('sex')===v}">${ic(i)}${t}</button>`).join('')}</div>`;
+const askWho=()=>pop(over('النوع','عشان نكلمك صح',who()));
 const dayGrid=v=>`<div class="days">${Array.from({length:28},(_,i)=>`<button data-day="${i+1}" aria-pressed="${v===i+1}">${i+1}</button>`).join('')}</div>`;
 
 /* ---------- entry sheet ---------- */
@@ -187,7 +190,7 @@ const openSheet=id=>{
   const p=share(),g=stage(p);all15=false;
   $('sheet').innerHTML=`<div class="scr paper sh" role="dialog" aria-modal="true"><div class="hd g${g}">${LAND(g)}${headr(i?'تعديل':'دخل إيه البيت؟',`<span class="fx">${Q?ib('data-act="full"','full','فتح التطبيق'):''}${ib('data-act="cancel"','x','قفل')}</span>`)}<div class="mini">${HOUSE(p)}<label class="put"><input id="av" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="المبلغ بالجنيه" enterkeyhint="next" value="${i?i.amount/100:''}"><span>جنيه</span></label></div></div>
 <div class="body"><div class="err" id="ae" role="alert" hidden></div><input class="fld" id="nv" dir="auto" maxlength="60" autocomplete="off" placeholder="اسمها، زي: لبن أو كهربا" aria-label="اسم الحاجة" enterkeyhint="done" value="${i?esc(i.name):''}"><div class="sug" id="sg"></div>
-<div class="cats" id="cs"></div><div class="dates" id="ds"></div><div class="acts">${i?`<button class="ghost del" data-act="del" aria-label="مسح">${ic('trash')}</button>`:''}<button class="btn" data-act="ok">${ic('check')}${i?'حفظ التعديل':'دخّلها البيت'}</button></div></div></div>`;
+<div class="cats" id="cs"></div><div class="dates" id="ds"></div><div class="acts">${i?`<button class="ghost del" data-act="del" aria-label="مسح">${ic('trash')}</button>`:''}<button class="btn" data-act="ok">${ic('check')}${i?'حفظ التعديل':y('دخّلها','دخّليها')+' البيت'}</button></div></div></div>`;
   $('sheet').hidden=false;bars();
   $('av').oninput=e=>{typed(e.target);fit();$('ae').hidden=true};$('av').onkeydown=e=>{if(e.key==='Enter')$('nv').focus()};
   $('nv').oninput=()=>{if(!ed.own)ed.cat=guess($('nv').value);chips();cats()};$('nv').onkeydown=e=>{if(e.key==='Enter')act.ok()};
@@ -206,7 +209,7 @@ const store=i=>Native.save(JSON.stringify(i));
 
 /* ---------- actions ---------- */
 const act={
-  budget:askBudget,shut:()=>closePop(),
+  budget:askBudget,who:askWho,shut:()=>closePop(),
   seek(){seek=!seek;way=seek?'ind':'inh';find='';limit=80;draw();scrollTo(0,0);if(seek){$('find').focus();Native.keyboard()}},
   rest(){rest=true;const y=scrollY;draw();scrollTo(0,y)},all15(){all15=true;cats()},
   undo(){const i=saved;Native.remove(i.id);feel('done');pull();unsave();toast('خرجت من البيت')},
@@ -225,10 +228,10 @@ const act={
   dateOk(){const[y,m,d]=$('dv').value.split('-').map(Number),t=+new Date(y,m-1,d);if(!t||y<2000||t>Date.now())return shake('dv');ed.date=t;closePop();dates()},
   ok(){
     if(ed.busy)return;const v=piastres($('av').value);
-    if(!v){$('ae').textContent=$('av').value?'المبلغ ده مش مظبوط':'اكتب المبلغ الأول';$('ae').hidden=false;return shake('av')}
+    if(!v){$('ae').textContent=$('av').value?'المبلغ ده مش مظبوط':y('اكتب','اكتبي')+' المبلغ الأول';$('ae').hidden=false;return shake('av')}
     const t=Date.now(),today=!apart(ed.date,t),same=ed.id&&!apart(ed.date,ed.at),i={id:ed.id||t.toString(36)+Math.random().toString(36).slice(2,8),amount:v,name:$('nv').value.replace(/\s+/g,' ').trim(),cat:ed.cat||'other',at:same?ed.at:today?t:ed.date+432e5};
     const was=mood(...pace());ed.busy=true;
-    if(!store(i)){ed.busy=false;feel('no');return toast('متسجلتش، جرب تاني')}
+    if(!store(i)){ed.busy=false;feel('no');return toast('متسجلتش، '+y('جرب','جربي')+' تاني')}
     Native.coin();pull();const is=mood(...pace());feel(was!==is&&is!=='ok'&&!(was==='over')?'heavy':'done');
     const say=ed.id?'اتعدلت':was!==is&&is==='over'?'اتسجلت، والمصروف خلص':was!==is&&is==='care'?'اتسجلت، والمصروف بيجري':'دخل البيت: '+(i.name||CN[i.cat]);
     if(Q){$('sheet').hidden=true;toast(say);return setTimeout(()=>Native.close(),1100)}
@@ -238,19 +241,19 @@ const act={
 const pace=()=>{const k=now(),[a,z]=range(k);return[sum(of(k)),budget(k),(Date.now()-a)/(z-a)]};
 const stamp=()=>{const d=new Date();return`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`};
 let wrote='';
-window.fileSaved=ok=>{feel(ok?'done':'no');if(ok&&wrote==='backup')Native.put('backup',String(Date.now()));refresh();toast(ok?'الملف اتحفظ':'الملف متحفظش، جرب مكان تاني')};
-window.restored=n=>{feel(n<0?'no':'done');if(n<0)return toast('الملف ده مش نسخة Masrofy سليمة');if(wiz&&n>=0){Native.put('done','1');wiz=null}refresh();toast('النسخة رجعت: '+cnt(n))};
+window.fileSaved=ok=>{feel(ok?'done':'no');if(ok&&wrote==='backup')Native.put('backup',String(Date.now()));refresh();toast(ok?'الملف اتحفظ':'الملف متحفظش، '+y('جرب','جربي')+' مكان تاني')};
+window.restored=n=>{feel(n<0?'no':'done');if(n<0)return toast('الملف ده مش نسخة Masrofy سليمة');if(wiz&&n>=0){Native.put('done','1');wiz=null}refresh();toast('النسخة رجعت: '+cnt(n));if(!S('sex'))askWho()};
 
 /* ---------- first run ---------- */
 const welcome=()=>{const n=wiz.n,f=$('wv')&&document.activeElement===$('wv');
-  const step=[()=>['','gnd',`<h2>أهلًا بيك في بيتك</h2><p>أول الشهر البيت صاحي ومنوّر. كل ما تصرف الدنيا تليّل، لحد ما ينام.</p><button class="btn" data-wiz="1">يلا نبدأ</button><button class="lnk" data-act="load">عندي نسخة احتياطية</button>`],
-  ()=>['البيت بيصحى كل شهر بكام؟','body',`${amount('wv',piastres(wiz.fixed))}${quickSums}<button class="btn" data-wiz="2">التالي</button><p>تقدر تغيره في أي وقت</p>`],
+  const step=[()=>['','gnd',`<h2>${y('أهلًا بيك','أهلًا بيكي')} في بيتك</h2><p>أول الشهر البيت صاحي ومنوّر. كل ما ${y('تصرف','تصرفي')} الدنيا تليّل، لحد ما ينام.</p>${who()}<button class="btn" data-wiz="1">يلا نبدأ</button><button class="lnk" data-act="load">عندي نسخة احتياطية</button>`],
+  ()=>['البيت بيصحى كل شهر بكام؟','body',`${amount('wv',piastres(wiz.fixed))}${quickSums}<button class="btn" data-wiz="2">التالي</button><p>${y('تقدر تغيره','تقدري تغيريه')} في أي وقت</p>`],
   ()=>['البيت بيصحى يوم كام؟','body',`${dayGrid(wiz.start)}<button class="btn" data-wiz="3">التالي</button><p>لو القبض يوم 25 مثلًا، خليه 25.</p>`],
-  ()=>['','gnd',`<h2>عيون البيت فوق أي تطبيق</h2><p>زر صغير بيفكرك بآخر حاجة اشتريتها، ودوسة عليه تسجل حاجة جديدة.</p>${help()}${D.overlay&&S('bubble')==='1'?`<button class="btn" data-wiz="4">${ic('check')}شغال، يلا بينا</button>`:`<button class="btn" data-act="wb">شغّل الزر العائم</button><button class="lnk" data-wiz="4">مش دلوقتي</button>`}`]][n]();
+  ()=>['','gnd',`<h2>عيون البيت فوق أي تطبيق</h2><p>زر صغير بيسألك كل ما ${y('تفتح','تفتحي')} الموبايل: ${y('اشتريت','اشتريتي')} إيه للبيت؟ ودوسة عليه ${y('تسجل','تسجلي')}.</p>${help()}${D.overlay&&S('eyes','1')==='1'?`<button class="btn" data-wiz="4">${ic('check')}شغال، يلا بينا</button>`:`<button class="btn" data-act="wb">${y('شغّل','شغّلي')} الزر العائم</button><button class="lnk" data-wiz="4">مش دلوقتي</button>`}`]][n]();
   $('app').innerHTML=`<main class="scr fix wiz g${n===3?1:0}">${LAND(n===3?1:0)}<header class="top mid"><span class="brand">Masrofy</span></header>${step[0]?`<div class="left"><span class="ask">${step[0]}</span></div>`:''}<div class="yard">${HOUSE(n===3?.6:1)}</div><section class="${step[1]}">${step[2]}</section></main>`;
   if(n===1){$('wv').oninput=e=>{typed(e.target);wiz.fixed=e.target.value};$('wv').onkeydown=e=>{if(e.key==='Enter')next(2)};if(f)$('wv').focus()}};
 act.wb=()=>{tried=true;Native.bubble(true)};
-const next=n=>{if(n===2&&!piastres(wiz.fixed))return shake('wv');if(n===4)feel('done');
+const next=n=>{if(n===1&&!S('sex')){feel('no');const e=$('who');e.classList.remove('shake');void e.offsetWidth;return e.classList.add('shake')}if(n===2&&!piastres(wiz.fixed))return shake('wv');if(n===4)feel('done');
   if(n===4){Native.put('start',String(wiz.start));pull();Native.budget(now(),piastres(wiz.fixed));Native.put('done','1');wiz=null;tab='home';return refresh()}
   way=n>wiz.n?'wzl':'wzr';wiz.n=n;draw();if(n===1&&!wiz.fixed){$('wv').focus();Native.keyboard()}};
 
@@ -292,6 +295,7 @@ document.addEventListener('click',e=>{
   if('new'in d){return openSheet()}
   if(d.edit)return openSheet(d.edit);
   if(d.wiz)return next(+d.wiz);
+  if(d.sex){Native.put('sex',d.sex);if(!$('pop').hidden)closePop();return refresh()}
   if(d.sum){const e=$('bv')||$('wv');e.value=d.sum;if(wiz)wiz.fixed=d.sum;return}
   if(d.mk)return month(d.mk);
   if(d.mon)return month(shift(mon,+d.mon));
@@ -310,7 +314,7 @@ pull();draw();
 if(Q)openSheet();
 else{
   const s=document.createElement('div');s.id='spl';s.innerHTML=`${HOUSE(1)}<span>Masrofy</span>`;document.body.append(s);
-  const out=()=>{s.className='out';setTimeout(()=>s.remove(),300)};s.onclick=out;setTimeout(out,matchMedia('(prefers-reduced-motion:reduce)').matches?400:1500);
+  const out=()=>{s.className='out';setTimeout(()=>s.remove(),300)};if(S('done')&&!S('sex'))askWho();s.onclick=out;setTimeout(out,matchMedia('(prefers-reduced-motion:reduce)').matches?400:1500);
 }
 // The clock moves on while the app stays open.
 setInterval(()=>{if(!Q&&!wiz&&tab==='home'&&$('sheet').hidden&&$('pop').hidden&&!saved&&!document.hidden)draw()},60000);
