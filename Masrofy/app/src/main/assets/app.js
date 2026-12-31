@@ -102,12 +102,24 @@ const months=()=>`<div class="mon"><button data-mon="-1" aria-label="الشهر 
 
 /* ---------- home ---------- */
 const big=t=>`<span class="big${t.length>9?' s':t.length>6?' l':''}">${t}</span>`;
+// The month's money, a week at a time, Friday to Thursday. The month's first and last weeks can be short and get less.
+// Each week is given its days' part of what was left when it began, so what one week saves or overspends moves to the weeks after it.
+const weeks=()=>{const k=now(),[a,z]=range(k),b=budget(k),t=Date.now(),l=[];let left=b;
+  for(let x=a;x<z;){const e=Math.min(z,at(x,7-(new Date(x).getDay()+2)%7)),n=apart(x,e),cur=t>=x&&t<e,plan=Math.max(0,Math.floor(left/apart(x,z)*n/100)*100),spent=sum(inside(x,e));
+    l.push({a:x,e,n,cur,past:t>=e,plan,spent});left-=cur?Math.max(plan,spent):t>=e?spent:plan;x=e}
+  return l};
+const askWeeks=()=>{const d=(a,b)=>{const x=dm(a),y=dm(b);return a===b?x:new Date(a).getMonth()===new Date(b).getMonth()?new Date(a).getDate()+' – '+y:x+' – '+y};
+  pop(over('أسبوع بأسبوع','من الجمعة للخميس',`<div class="wks">${weeks().map(w=>{const o=w.spent-w.plan,r=w.plan?Math.min(100,w.spent/w.plan*100):w.spent?100:0;
+    return`<div class="wk${w.cur?' cur':w.past?' past':''}${o>0?' much':''}"><span><b>${w.cur?'الأسبوع ده':w.past?'خلص':'جاي'}</b>${d(w.a,at(w.e,-1))}</span><span><b>${num(w.cur?Math.abs(o):w.past?w.spent:w.plan)} ج</b>${w.cur?(o>0?'زيادة عن ':'فاضل من ')+num(w.plan):w.past?'من '+num(w.plan):count(w.n,'يوم واحد','يومين','أيام')}</span>${w.cur||w.past?`<i><u style="width:${r}%"></u></i>`:''}</div>`}).join('')}</div><p>اللي ${y('توفره','توفريه')} في أسبوع بيتوزع على اللي بعده، والزيادة بتتخصم منهم.</p>`,'long'))};
 const home=()=>{
   const k=now(),[a,z]=range(k),spent=sum(of(k)),b=budget(k),t=Date.now(),days=Math.max(1,apart(t,z)),m=mood(spent,b,(t-a)/(z-a)),left=b-spent,p=share(),g=stage(p),last=D.items[0],over=b&&left<=0;
   const say=!b?'اتصرف الشهر ده':over?'المصروف خلص، والبيت نام':p<.25?y('خد','خدي')+' بالك، الليل قرّب':m==='care'?y('خد','خدي')+' بالك، الصرف أسرع من الشهر':spent?'فاضل في البيت':'البيت صاحي';
   const sub=!b?`<button class="chip" data-act="budget">${ic('wallet')}${y('حدد','حددي')} مصروف الشهر</button>`:over&&left<0?`${y('صرفت','صرفتي')} ${num(-left)} ج زيادة`:spent?`من ${num(b)} ج`:'شهر جديد، بداية جديدة';
+  const wk=b&&!over&&weeks().find(w=>w.cur),wl=wk&&wk.plan-wk.spent,end=wk&&at(wk.e,-1);
+  const per=wk?`<button class="per" data-act="weeks"><span>${ic('cal')}${wl<0?'زيادة الأسبوع ده':apart(t,end)?'فاضل لحد '+DAYS[new Date(end).getDay()]:'فاضل النهارده'}</span><b>${num(Math.abs(wl))} ج</b></button>`
+    :`<div class="per"><span>${b?'البيت يصحى بعد':'فاضل على الشهر'}</span><b>${count(days,'يوم واحد','يومين','أيام').replace(/^(\d\d+) يوم واحد$/,'$1 يوم')}</b></div>`;
   const info=saved?`<div class="came"><b dir="auto">دخل البيت: ${esc(saved.name||CN[saved.cat])}</b><span>${num(saved.amount)} ج، ${CN[saved.cat]}</span></div><div class="after"><button class="ghost" data-act="undo">${y('رجّعها','رجّعيها')}</button><button class="btn" data-new>${ic('plus')}حاجة كمان</button></div>`
-    :`<div class="info">${last?`<button class="last" data-edit="${last.id}"><span>آخر حاجة دخلت البيت</span><b dir="auto">${esc(label(last))}، ${num(last.amount)} ج</b></button>`:`<button class="last" data-new><span>أول حاجة في الشهر</span><b>${y('سجلها','سجليها')}</b></button>`}<div class="per"><span>${!b?'فاضل على الشهر':over?'البيت يصحى بعد':y('تقدر','تقدري')+' في اليوم'}</span><b>${b&&!over?num(Math.floor(left/days/100)*100)+' ج':count(days,'يوم واحد','يومين','أيام').replace(/^(\d\d+) يوم واحد$/,'$1 يوم')}</b></div></div>${ctl()}`;
+    :`<div class="info">${last?`<button class="last" data-edit="${last.id}"><span>آخر حاجة دخلت البيت</span><b dir="auto">${esc(label(last))}، ${num(last.amount)} ج</b></button>`:`<button class="last" data-new><span>أول حاجة في الشهر</span><b>${y('سجلها','سجليها')}</b></button>`}${per}</div>${ctl()}`;
   return`<main class="scr fix home g${g} ${m}">${LAND(g)}${headr(dm(t),ib('data-go="set"','set','الضبط'))}<div class="left"><span>${say}</span>${big(num(b?Math.max(0,left):spent))}<span>${sub}</span></div><div class="yard">${HOUSE(p,saved?'got':'',saved?BAG(saved.cat):'')}</div><section class="gnd">${info}</section></main>`};
 let sT;
 const unsave=()=>{clearTimeout(sT);saved=null;draw()};
@@ -171,7 +183,7 @@ const drop=id=>{const e=$(id),y=e.style.transform;e.style.transform=e.style.tran
   if(!e.hidden&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const g=document.createElement('div'),t=e.scrollTop;g.className='bye';g.inert=true;g.append(...e.childNodes);g.querySelectorAll('[id]').forEach(x=>x.closest('svg')||x.removeAttribute('id'));g.style.setProperty('--y',y.replace(/[^\d.]/g,'')*1+'px');document.querySelectorAll('.bye').forEach(x=>x.remove());document.body.append(g);g.scrollTop=t;g.onanimationend=v=>{if(v.target===g)g.remove()}}
   e.hidden=true;e.innerHTML=''};
 const closePop=()=>{drop('pop');bars()};
-const over=(t,say,body)=>`<div class="scr fix g0" role="dialog" aria-modal="true">${LAND(0)}${headr(t,ib('data-act="shut"','x','قفل'))}<div class="left"><span>${say}</span></div><div class="yard">${HOUSE(1)}</div><section class="body">${body}</section></div>`;
+const over=(t,say,body,cls='')=>`<div class="scr fix g0 ${cls}" role="dialog" aria-modal="true">${LAND(0)}${headr(t,ib('data-act="shut"','x','قفل'))}<div class="left"><span>${say}</span></div><div class="yard">${HOUSE(1)}</div><section class="body">${body}</section></div>`;
 const amount=(id,v)=>`<label class="amt"><input id="${id}" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="المبلغ بالجنيه" enterkeyhint="done" value="${v?v/100:''}"><span>جنيه</span></label>`;
 const quickSums=`<div class="sums">${[5e3,6e3,8e3,1e4].map(n=>`<button data-sum="${n}">${n.toLocaleString('en-US')}</button>`).join('')}</div>`;
 const shake=id=>{const e=$(id).parentElement;e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake');feel('no');$(id).focus()};
@@ -209,7 +221,7 @@ const store=i=>Native.save(JSON.stringify(i));
 
 /* ---------- actions ---------- */
 const act={
-  budget:askBudget,who:askWho,shut:()=>closePop(),
+  budget:askBudget,who:askWho,weeks:askWeeks,shut:()=>closePop(),
   seek(){seek=!seek;way=seek?'ind':'inh';find='';limit=80;draw();scrollTo(0,0);if(seek){$('find').focus();Native.keyboard()}},
   rest(){rest=true;const y=scrollY;draw();scrollTo(0,y)},all15(){all15=true;cats()},
   undo(){const i=saved;Native.remove(i.id);feel('done');pull();unsave();toast('خرجت من البيت')},
