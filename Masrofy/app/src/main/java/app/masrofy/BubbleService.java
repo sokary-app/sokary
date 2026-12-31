@@ -33,19 +33,19 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** The floating eyes of the house. Each time the phone is unlocked they ask what was bought; a tap records it. */
+/** The floating bag. When the phone is unlocked, but at most every three hours, it asks what was bought; a tap records it. */
 public final class BubbleService extends Service {
     private static final String CHANNEL = "bubble";
-    private static final long SPEAK_MS = 6000;
+    private static final long SPEAK_MS = 6000, EVERY_MS = 3 * 60 * 60_000L;
     private static BubbleService live;
-    /** How many of our own screens are open. The house steps aside for them. */
+    /** How many of our own screens are open. The bag steps aside for them. */
     private static int covered;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private Store store;
     private WindowManager wm;
     private ImageView ball, bin;
-    /** The question with bigger eyes beside it, over the button. Null while there is nothing to say. */
+    /** The question with a bigger bag beside it, over the button. Null while there is nothing to say. */
     private LinearLayout says;
     private Typeface face;
     private WindowManager.LayoutParams ballAt, binAt;
@@ -65,7 +65,7 @@ public final class BubbleService extends Service {
         }
     };
 
-    /** Starts, stops or repaints the house to match the settings. */
+    /** Starts, stops or repaints the bag to match the settings. */
     static void sync(Context c) {
         Context app = c.getApplicationContext();
         new Handler(Looper.getMainLooper()).post(() -> {
@@ -201,7 +201,7 @@ public final class BubbleService extends Service {
     private void paint() {
         Store.Month m = store.month();
         left = m.budget > 0 ? (m.budget - m.spent) / (float) m.budget : 1;
-        ball.setImageDrawable(new Eyes(left));
+        ball.setImageDrawable(new Bag(left));
     }
 
     private void record(View v) {
@@ -212,6 +212,10 @@ public final class BubbleService extends Service {
 
     private void speak() {
         if (says != null || away || covered > 0 || !getSystemService(PowerManager.class).isInteractive()) return;
+        // Kept in the settings, so a restart does not ask again. A clock set back does not silence it.
+        long now = System.currentTimeMillis(), since = now - store.time("asked");
+        if (since >= 0 && since < EVERY_MS) return;
+        store.put("asked", now);
         paint();
         int pal = dp(76);
         TextView text = new TextView(this);
@@ -222,16 +226,16 @@ public final class BubbleService extends Service {
         text.setTextDirection(View.TEXT_DIRECTION_RTL);
         text.setPadding(dp(14), dp(8), dp(14), dp(9));
         text.setMaxWidth(Math.min(dp(262), screen().x - pal - dp(16)));
-        // Round all over but for the corner that points at the eyes.
+        // Round all over but for the corner that points at the bag.
         float big = dp(18), tip = dp(5), r = rightSide ? tip : big, l = rightSide ? big : tip;
         GradientDrawable card = new GradientDrawable();
         card.setColor(getColor(R.color.say));
         card.setCornerRadii(new float[]{big, big, big, big, r, r, l, l});
         text.setBackground(card);
 
-        Eyes eyes = new Eyes(left);
+        Bag bag = new Bag(left);
         ImageView face = new ImageView(this);
-        face.setImageDrawable(eyes);
+        face.setImageDrawable(bag);
         LinearLayout box = new LinearLayout(this);
         box.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         box.setGravity(Gravity.CENTER_VERTICAL);
@@ -261,7 +265,7 @@ public final class BubbleService extends Service {
         blink = ValueAnimator.ofFloat(0, 1, 0);
         blink.setStartDelay(900);
         blink.setDuration(320);
-        blink.addUpdateListener(a -> eyes.blink((float) a.getAnimatedValue()));
+        blink.addUpdateListener(a -> bag.blink((float) a.getAnimatedValue()));
         blink.start();
         main.postDelayed(fade, SPEAK_MS);
     }

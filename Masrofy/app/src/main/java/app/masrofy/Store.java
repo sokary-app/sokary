@@ -49,6 +49,10 @@ final class Store extends SQLiteOpenHelper {
         try { return Integer.parseInt(setting(key, "")); } catch (NumberFormatException e) { return fallback; }
     }
 
+    long time(String key) {
+        try { return Long.parseLong(setting(key, "")); } catch (NumberFormatException e) { return 0; }
+    }
+
     synchronized JSONObject all() throws JSONException {
         JSONObject settings = new JSONObject();
         for (String k : prefs.getAll().keySet()) settings.put(k, prefs.getAll().get(k));

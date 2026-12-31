@@ -1,6 +1,6 @@
 // The house is the money: it wakes when the month starts, its shutters come down
-// with every purchase, and it sleeps when nothing is left. Eyes.java draws its
-// eyes on the floating button. p = the part still left, 1 to 0.
+// with every purchase, and it sleeps when nothing is left.
+// p = the part still left, 1 to 0.
 let uid=0;
 const stage=p=>p>.8?0:p>.45?1:p>0?2:3;
 const shut=p=>p>.8?0:p>.45?.08+(.8-p)*.74:p>0?.34+(.45-p)*1.02:1;
