@@ -77,9 +77,9 @@ const seed=()=>{const names=[['لبن','groc',45],['عيش فينو','bread',20]
   // December 2026 starts on a Tuesday; the 18th is a Friday
   let p=await open(mk('1',[it(1,50000,T(2026,11,2)),it(2,120000,T(2026,11,11)),it(3,20000,T(2026,11,18))])),w=await p.evaluate(()=>weeks());
   assert.deepEqual(w.map(x=>x.n),[3,7,7,7,7]);assert(w.every((x,i)=>!i||new Date(x.a).getDay()===5));assert.equal(w.filter(x=>x.cur).length,1);
-  assert.deepEqual(w.map(x=>x.plan),[42500,97500,130000,135000,135000]);assert((await p.innerText('.per')).includes('الخميس'));assert((await p.innerText('.per b')).startsWith('1,150'));
-  await shot(p,'wk1');await p.click('.per');await shot(p,'wk2');await p.click('[data-act="shut"]');
-  p=await open(mk('1',[it(1,230000,T(2026,11,18))]),{w:320,h:568});w=await p.evaluate(()=>weeks());assert(w[3].cur&&w[3].spent>w[3].plan);assert.equal(w[4].plan,210000);assert((await p.innerText('.per')).includes('زيادة'));await p.click('.per');await shot(p,'wk3');assert(await p.evaluate(()=>{const e=document.querySelector('#pop .body').getBoundingClientRect();return e.bottom<=innerHeight+1&&e.top>=document.querySelector('#pop .left').getBoundingClientRect().bottom}),'weeks cut on a small phone')},
+  assert.deepEqual(w.map(x=>x.plan),[42500,97500,130000,135000,135000]);assert.deepEqual(await p.locator('.strip b').allInnerTexts(),['425','975','1,300','1,350','1,350']);assert.equal(await p.innerText('.strip .cur b'),'1,350');
+  await shot(p,'wk1');await p.click('.strip');await shot(p,'wk2');await p.click('[data-act="shut"]');
+  p=await open(mk('1',[it(1,230000,T(2026,11,18))]),{w:320,h:568});w=await p.evaluate(()=>weeks());assert(w[3].cur&&w[3].spent>w[3].plan);assert.equal(w[4].plan,210000);await p.click('.strip');await shot(p,'wk3');assert(await p.evaluate(()=>{const e=document.querySelector('#pop .body').getBoundingClientRect();return e.bottom<=innerHeight+1&&e.top>=document.querySelector('#pop .left').getBoundingClientRect().bottom}),'weeks cut on a small phone')},
   async splash(){const p=await open(seed(),{splash:1});await shot(p,'splash')}};
   // Each works on pages of its own, so they run side by side.
   const bad=(await Promise.all(Object.entries(tests).map(([n,f])=>f().then(()=>0,e=>{console.error(n+':',e);return 1})))).some(Boolean);
