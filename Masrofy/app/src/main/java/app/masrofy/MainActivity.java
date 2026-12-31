@@ -3,16 +3,21 @@ package app.masrofy;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.KeyguardManager;
+import android.app.NotificationManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Insets;
+import android.hardware.biometrics.BiometricManager;
+import android.hardware.biometrics.BiometricPrompt;
 import android.media.AudioAttributes;
 import android.media.SoundPool;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.CancellationSignal;
 import android.provider.Settings;
 import android.view.View;
 import android.view.WindowInsets;
@@ -32,7 +37,12 @@ import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
-    private static final int SAVE = 1, OPEN = 2;
+    private static final int SAVE = 1, OPEN = 2, AUTO = 3, UNLOCK = 4, ASK_NOTES = 1;
+    /** Away for less than this, the lock is not asked again. */
+    private static final long GRACE_MS = 30_000;
+    /** Shared by the screens of one run, so turning the phone does not lock. */
+    private static boolean open;
+    private static long leftAt;
     private static final int MAX_FILE = 20 << 20;
     private WebView web;
     private Store store;
@@ -41,6 +51,9 @@ public class MainActivity extends Activity {
     private boolean ready, wantsBubble;
     private long openedAt;
     private String insets = "", pendingFile;
+    private View cover;
+    private boolean asking, fresh;
+    private Runnable onUnlock;
 
     protected boolean quick() { return false; }
 
@@ -72,9 +85,77 @@ public class MainActivity extends Activity {
             }
             @Override public void onPageFinished(WebView v, String url) { ready = true; pushInsets(); }
         });
-        setContentView(web);
+        android.widget.FrameLayout all = new android.widget.FrameLayout(this);
+        all.addView(web, -1, -1);
+        if (!quick()) all.addView(cover = cover(), -1, -1);
+        setContentView(all);
         edgeToEdge();
-        web.loadUrl("file:///android_asset/index.html" + (quick() ? "?q" : ""));
+        String bill = bill(getIntent());
+        web.loadUrl("file:///android_asset/index.html" + (quick() ? "?q" + (bill.isEmpty() ? "" : "&b=" + bill) : ""));
+        if (!quick()) Daily.plan(this);
+    }
+
+    private static String bill(Intent i) {
+        String b = i.getStringExtra("bill");
+        return b != null && b.matches("[a-z0-9]{4,40}") ? b : "";
+    }
+
+    /** What stands over the page while it is locked. A tap asks again. */
+    private View cover() {
+        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        box.setGravity(android.view.Gravity.CENTER);
+        box.setBackgroundColor(getColor(R.color.sky));
+        android.widget.ImageView bag = new android.widget.ImageView(this);
+        bag.setImageDrawable(new Bag(0));
+        int d = Math.round(getResources().getDisplayMetrics().density);
+        box.addView(bag, 132 * d, 132 * d);
+        android.widget.TextView t = new android.widget.TextView(this);
+        t.setText("Masrofy مقفول\nدوسة وتفتح");
+        t.setGravity(android.view.Gravity.CENTER);
+        t.setTextColor(0xFF3B1420);
+        t.setTextSize(15);
+        t.setPadding(0, 18 * d, 0, 0);
+        box.addView(t);
+        box.setOnClickListener(v -> { if (!asking) unlock(); });
+        box.setVisibility(View.GONE);
+        return box;
+    }
+
+    private boolean shut() { return !quick() && !open && store.on("lock", false) && getSystemService(KeyguardManager.class).isDeviceSecure(); }
+
+    private void lockView() {
+        if (cover == null) return;
+        boolean shut = shut();
+        cover.setVisibility(shut ? View.VISIBLE : View.GONE);
+        web.setVisibility(shut ? View.INVISIBLE : View.VISIBLE);
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!store.on("lock", false));
+    }
+
+    private void unlock() { ask(() -> { open = true; lockView(); js("refresh()"); }); }
+
+    /** The finger, the face or the phone's own code. */
+    @SuppressWarnings("deprecation")
+    private void ask(Runnable yes) {
+        asking = true;
+        onUnlock = yes;
+        if (Build.VERSION.SDK_INT < 30) {
+            startActivityForResult(getSystemService(KeyguardManager.class).createConfirmDeviceCredentialIntent("Masrofy", null), UNLOCK);
+            return;
+        }
+        new BiometricPrompt.Builder(this).setTitle("Masrofy")
+                .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK | BiometricManager.Authenticators.DEVICE_CREDENTIAL).build()
+                .authenticate(new CancellationSignal(), getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
+                    @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult r) { answered(true); }
+                    @Override public void onAuthenticationError(int code, CharSequence why) { answered(false); }
+                });
+    }
+
+    private void answered(boolean yes) {
+        asking = false;
+        Runnable then = onUnlock;
+        onUnlock = null;
+        if (yes && then != null) then.run(); else js("refresh()");
     }
 
     private static int zoom(Configuration c) { return Math.round(100 * Math.max(.9f, Math.min(1.2f, c.fontScale))); }
@@ -114,19 +195,29 @@ public class MainActivity extends Activity {
 
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
-        if (quick()) js("openQuick()");
+        if (quick()) js("openQuick('" + bill(i) + "')");
     }
 
-    @Override protected void onStart() { super.onStart(); BubbleService.cover(this, 1); }
+    @Override protected void onStart() {
+        super.onStart();
+        BubbleService.cover(this, 1);
+        if (quick()) return;
+        if (open && !asking && android.os.SystemClock.elapsedRealtime() - leftAt > GRACE_MS) open = false;
+        fresh = !asking;
+        lockView();
+    }
 
     @Override protected void onStop() {
         super.onStop();
         BubbleService.cover(this, -1);
+        if (!quick()) leftAt = android.os.SystemClock.elapsedRealtime();
         if (quick() && !isChangingConfigurations()) finish();
     }
 
     @Override protected void onResume() {
         super.onResume();
+        if (fresh && shut()) unlock();
+        fresh = false;
         if (wantsBubble && Settings.canDrawOverlays(this)) {
             wantsBubble = false;
             bubbleOn();
@@ -138,8 +229,19 @@ public class MainActivity extends Activity {
     /** The notice that keeps the bag alive is optional to show, so a refusal changes nothing. */
     private void bubbleOn() {
         store.put("eyes", "1");
+        askNotes();
+    }
+
+    private boolean notes() { return getSystemService(NotificationManager.class).areNotificationsEnabled(); }
+
+    private void askNotes() {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 0);
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, ASK_NOTES);
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {
+        super.onRequestPermissionsResult(code, names, results);
+        js("refresh()");
     }
 
     @Override protected void onSaveInstanceState(Bundle b) {
@@ -170,14 +272,26 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onActivityResult(int code, int result, Intent data) {
+        if (code == UNLOCK) { answered(result == RESULT_OK); return; }
         Uri uri = data == null ? null : data.getData();
         String out = pendingFile;
         if (code == SAVE) pendingFile = null;
         if (result != RESULT_OK || uri == null) return;
+        if (code == AUTO) {
+            // Kept for good, so the daily file can be written with the app closed.
+            try { getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION); }
+            catch (SecurityException e) { js("autoDone(false)"); return; }
+            store.put("auto", uri);
+            store.put("autobad", "0");
+        }
         new Thread(() -> {
             String call;
             try {
-                if (code == SAVE) {
+                if (code == AUTO) {
+                    boolean ok = Daily.backup(this);
+                    if (!ok) store.put("auto", "");
+                    call = "autoDone(" + ok + ")";
+                } else if (code == SAVE) {
                     if (out == null) throw new java.io.IOException("nothing to write");
                     try (OutputStream o = getContentResolver().openOutputStream(uri, "wt")) {
                         o.write(out.getBytes(StandardCharsets.UTF_8));
@@ -206,7 +320,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String all() {
             try {
                 boolean dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-                return store.all().put("overlay", Settings.canDrawOverlays(MainActivity.this)).put("dark", dark)
+                return store.all().put("overlay", Settings.canDrawOverlays(MainActivity.this)).put("dark", dark).put("notes", notes())
                         .put("version", getPackageManager().getPackageInfo(getPackageName(), 0).versionName).toString();
             } catch (JSONException | PackageManager.NameNotFoundException e) {
                 return "{}";
@@ -229,6 +343,67 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public void remove(String id) { store.delete(id); BubbleService.sync(MainActivity.this); }
+
+        @JavascriptInterface public boolean thing(String json) {
+            try {
+                boolean ok = store.thing(new JSONObject(json));
+                BubbleService.sync(MainActivity.this);
+                return ok;
+            } catch (JSONException e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface public void unthing(String id) { store.unthing(id); BubbleService.sync(MainActivity.this); }
+
+        /** A warning about the money. Which one, and when, is up to the page. */
+        @JavascriptInterface public void notice(String title, String text) { Daily.notice(getApplicationContext(), 2, title, text, null); }
+
+        /** Notices refused for good can only be allowed on the phone's own page. */
+        @JavascriptInterface public void askNotes() {
+            runOnUiThread(() -> {
+                if (notes()) return;
+                if (Build.VERSION.SDK_INT >= 33 && (!store.on("asknotes", false) || shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))) {
+                    store.put("asknotes", "1");
+                    MainActivity.this.askNotes();
+                } else open(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+            });
+        }
+
+        @JavascriptInterface public void paid(String bill) { getSystemService(NotificationManager.class).cancel(bill.hashCode()); }
+
+        /** Turning the lock on or off needs the finger or the code too. */
+        @JavascriptInterface public void lock(boolean on) {
+            runOnUiThread(() -> {
+                if (asking) return;
+                if (!getSystemService(KeyguardManager.class).isDeviceSecure()) {
+                    store.put("lock", "0");
+                    js("refresh();" + (on ? "toast('الموبايل نفسه محتاج قفل الأول')" : ""));
+                    return;
+                }
+                ask(() -> {
+                    open = true;
+                    store.put("lock", on ? "1" : "0");
+                    lockView();
+                    BubbleService.sync(MainActivity.this);
+                    js("refresh()");
+                });
+            });
+        }
+
+        /** Where the daily file goes: any folder, or a cloud app that offers itself in the phone's file picker. */
+        @JavascriptInterface public void autoFile() {
+            runOnUiThread(() -> launch(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json")
+                    .putExtra(Intent.EXTRA_TITLE, "Masrofy-daily.json"), AUTO));
+        }
+
+        @JavascriptInterface public void widget() {
+            runOnUiThread(() -> {
+                android.appwidget.AppWidgetManager m = getSystemService(android.appwidget.AppWidgetManager.class);
+                if (m == null || !m.isRequestPinAppWidgetSupported() || !m.requestPinAppWidget(new android.content.ComponentName(MainActivity.this, HomeWidget.class), null, null))
+                    js("toast('ضيفه من شاشة الموبايل: دوسة طويلة، وبعدها Widgets')");
+            });
+        }
 
         @JavascriptInterface public boolean budget(String month, double amount) {
             boolean ok = store.budget(month, Math.round(amount));

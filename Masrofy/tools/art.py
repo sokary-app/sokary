@@ -8,7 +8,8 @@ ICONS = dict(home='house', list='receipt-text', stats='chart-column', set='setti
   wallet='wallet', user='user-round', mars='mars', venus='venus', look='sun-moon', sound='volume-2', feel='vibrate', sun='sun', moon='moon', mute='bell-off', up='arrow-up', down='arrow-down', same='equal', left='hourglass', warn='triangle-alert', avg='gauge', cart='shopping-cart', often='repeat', six='calendar-range', phone='smartphone', save='download', load='upload', table='table-2',
   bubble='message-circle', clock='clock', hide='eye-off', repeat='repeat', info='info', full='maximize-2', today='hand-coins',
   groc='shopping-basket', veg='carrot', meat='drumstick', bread='croissant', clean='spray-can', bills='zap', rent='key-round',
-  move='bus', health='pill', edu='graduation-cap', eat='utensils', wear='shirt', fix='wrench', fun='gift', other='shapes')
+  move='bus', health='pill', edu='graduation-cap', eat='utensils', wear='shirt', fix='wrench', fun='gift', other='shapes',
+  bill='calendar-clock', limit='gauge', bell='bell', daily='cloud-upload', lock='fingerprint', widget='layout-grid', want='clipboard-list')
 src = sys.argv[1]
 sym = ''
 for k, f in ICONS.items():
@@ -45,6 +46,7 @@ vec('ic_fg', 108, 108, g(.8, 10.8, 10.2, bag()))
 vec('ic_mono', 24, 24, g(.37, -7.98, -8.4, bag(True)))
 vec('ic_monofg', 108, 108, g(.8, 10.8, 10.2, bag(True)))
 vec('ic_add', 48, 48, p(circle(24,24,22), '#d8432f') + p('M24 15V33M15 24H33', None, '#ffffff', 4))
+vec('ic_plus', 48, 48, p(circle(24,24,22), '#ffcf57') + p('M24 15V33M15 24H33', None, '#3b1420', 4))
 vec('ic_bin', 64, 64, p(circle(32,32,30), '#E6C92A4C') + p('M23 23L41 41M41 23L23 41', None, '#ffffff', 4))
 open(f'{ROOT}/res/mipmap-anydpi-v26/ic_launcher.xml', 'w').write('<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@color/icon" />\n    <foreground android:drawable="@drawable/ic_fg" />\n    <monochrome android:drawable="@drawable/ic_monofg" />\n</adaptive-icon>\n')
 

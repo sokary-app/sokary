@@ -3,10 +3,11 @@
 const {chromium}=require('playwright'),assert=require('assert'),path=require('path');
 const out=process.argv[2]||'.',page0='file://'+path.join(__dirname,'../app/src/main/assets/index.html');
 const mock=seed=>{
-  const st=seed||{settings:{},items:[],budgets:{}};window.calls=[];window.st=st;
+  const st=seed||{settings:{},items:[],budgets:{}};window.calls=[];window.st=st;st.things=st.things||[];
   const srt=()=>st.items.sort((a,b)=>b.at-a.at);
-  const N={all:()=>JSON.stringify({...st,items:srt(),overlay:!!st.ov,dark:!!st.dark,version:'1.0'}),put:(k,v)=>{st.settings[k]=v},
+  const N={all:()=>JSON.stringify({...st,items:srt(),overlay:!!st.ov,dark:!!st.dark,notes:st.notes!==false,version:'1.0'}),put:(k,v)=>{st.settings[k]=v},
     save:j=>{const i=JSON.parse(j);st.items=st.items.filter(x=>x.id!==i.id);st.items.push(i);return true},remove:id=>{st.items=st.items.filter(x=>x.id!==id)},
+    thing:j=>{const i=JSON.parse(j);st.things=st.things.filter(x=>x.id!==i.id);st.things.push(i);return true},unthing:id=>{st.things=st.things.filter(x=>x.id!==id)},
     budget:(k,v)=>{st.budgets[k]=v;return true},bubble:on=>{st.ov=on;st.settings.eyes=on?'1':'0';setTimeout(refresh)}};
   window.Native=new Proxy({},{get:(_,k)=>(...a)=>{calls.push([k,...a]);return N[k]&&N[k](...a)}})};
 const NOW=new Date(2026,11,18,16,20).getTime(),D=864e5;
@@ -80,6 +81,39 @@ const seed=()=>{const names=[['لبن','groc',45],['عيش فينو','bread',20]
   assert.deepEqual(w.map(x=>x.plan),[42400,99400,99400,99400,99400]);assert(await p.evaluate(()=>{const n=Date.now;let ok=true;for(let d=0;d<800;d+=3){Date.now=()=>+new Date(2026,0,1+d,12);const w=weeks(),b=budget(now());ok=ok&&(Math.abs(sum(w.map(x=>({amount:x.plan})))-b)<=(w.every(x=>x.n===7)?400:0))&&w.every(x=>x.plan>0)&&w.filter(x=>x.cur).length===1}Date.now=n;return ok}),'the weeks must add up to the month');assert.deepEqual(await p.locator('.strip b').allInnerTexts(),['424','994','994','994','994']);assert.equal(await p.innerText('.strip .cur b'),'994');assert.deepEqual((await p.locator('.strip u').allInnerTexts()).map(x=>x.trim()),['500','0','1,200','200','0']);
   await shot(p,'wk1');await p.click('.strip');await shot(p,'wk2');await p.click('[data-act="shut"]');
   p=await open(mk('1',[it(1,230000,T(2026,11,18))]),{w:320,h:568});w=await p.evaluate(()=>weeks());assert(w[3].cur&&w[3].spent>w[3].plan);assert.equal(w[4].plan,99400,'a week keeps its amount whatever is spent');await p.click('.strip');await shot(p,'wk3');assert(await p.evaluate(()=>{const e=document.querySelector('#pop .body').getBoundingClientRect();return e.bottom<=innerHeight+1&&e.top>=document.querySelector('#pop .left').getBoundingClientRect().bottom}),'weeks cut on a small phone')},
+  // fixed expenses are set aside, and paying one leaves the weeks alone
+  async bills(){const T=d=>new Date(2026,11,d,1).getTime(),p=await open({settings:{done:'1',look:'day',sex:'m'},items:[{id:'b001',amount:50000,name:'x',cat:'groc',at:T(18)},{id:'b002',amount:20000,name:'نت',cat:'bills',at:T(4)}],budgets:{'2026-01':1000000}}),plans=()=>p.evaluate(()=>weeks().map(w=>w.plan));
+  await p.click('[data-go="set"]');await p.click('[data-act="bills"]');
+  const add=async(v,n,d)=>{await p.click('[data-act="billNew"]');await p.fill('#lv',String(v));await p.click(`[data-bd="${d}"]`);await p.fill('#ln',n);await p.waitForTimeout(450);if(n==='إيجار')await shot(p,'bl1');await p.click('[data-act="billOk"]')};
+  await p.click('[data-act="billNew"]');await p.click('[data-act="billOk"]');assert(await p.isVisible('#lv'),'an empty one must not pass');await p.click('#pop .top .ib');assert(await p.isVisible('[data-act="billNew"]'),'the X goes back one page');
+  await add(3000,'إيجار',20);await add(200,'نت',4);await add(400,'كهربا',28);await add(100,'جمعية',2);
+  assert.equal(await p.evaluate(()=>st.items.find(i=>i.id==='b002').bill===st.things.find(t=>t.name==='نت').id),true,'one recorded before counts as paid');
+  assert.deepEqual(await p.evaluate(()=>bills().map(b=>[b.name,!!b.paid])),[['نت',true],['إيجار',false],['كهربا',false]],'one whose day has passed waits for next month');
+  await shot(p,'bl2');await p.click('[data-act="shut"]');await p.click('.top [data-go="home"]');
+  const w=await plans();assert.equal(w.reduce((a,b)=>a+b),1000000-360000);assert.deepEqual(await p.evaluate(()=>weeks().map(w=>w.spent)),[0,0,0,50000,0]);assert((await p.innerText('.home .left')).includes('3,400 محجوزين'));assert((await p.innerText('.due')).includes('إيجار'));await shot(p,'bl3');
+  const before=await p.evaluate(()=>share());await p.click('.due');assert.equal(await p.inputValue('#av'),'3000');assert.equal(await p.inputValue('#nv'),'إيجار');await shot(p,'bl4');await p.click('[data-act="ok"]');assert.deepEqual(await plans(),w);assert.equal(await p.evaluate(()=>share()),before,'rent must not put the house to sleep');assert.equal(await p.evaluate(()=>weeks()[3].spent),50000);
+  assert(await p.evaluate(()=>calls.some(c=>c[0]==='paid')));await p.click('[data-act="undo"]');assert(await p.evaluate(()=>!bills()[1].paid));
+  // by its name alone, and above its usual amount
+  await p.click('.add');await p.fill('#av','450');await p.fill('#nv','كهربا');await p.click('[data-act="ok"]');assert.equal(await p.evaluate(()=>weeks()[3].spent),55000);assert.deepEqual(await plans(),w);
+  await p.clock.runFor(8000);await p.click('[data-go="set"]');await p.click('[data-act="bills"]');await p.click('.rows [data-bill] >> nth=1');await p.click('[data-off]');assert.equal(await p.evaluate(()=>things('bill').length),3);await p.click('#toast button');assert.equal(await p.evaluate(()=>things('bill').length),4);
+  await p.click('[data-act="shut"]');await p.screenshot({path:out+'/set3.png',fullPage:true});
+  const q=await open({settings:{done:'1',look:'day',sex:'m'},items:[],budgets:{'2026-01':1000000},things:[{id:'rent1',kind:'bill',name:'إيجار',cat:'rent',amount:300000,day:20,at:T(1)}]},{q:1});await q.evaluate(()=>openQuick('rent1'));assert.equal(await q.inputValue('#av'),'3000')},
+  // money added to one month goes to the days left in it
+  async extra(){const p=await open({settings:{done:'1',look:'day',sex:'f'},items:[],budgets:{'2026-01':440000}}),w=await p.evaluate(()=>weeks().map(w=>w.plan));await p.click('[data-go="set"]');await p.click('[data-act="budget"]');await p.click('[data-act="extra"]');await p.fill('#xv','1400');await p.fill('#xn','مكافأة');await shot(p,'ex1');await p.click('[data-act="extraOk"]');await shot(p,'ex2');
+  assert.equal(await p.evaluate(()=>budget(now())),580000);assert.equal(await p.evaluate(()=>budget(shift(now(),1))),440000);const x=await p.evaluate(()=>weeks().map(w=>w.plan));assert.deepEqual(x.slice(0,3),w.slice(0,3));assert.equal(x[3]-w[3],70000);assert.equal(x[4]-w[4],70000);
+  await p.fill('#bv','5000');await p.click('[data-act="budgetOk"]');assert.equal(await p.evaluate(()=>st.budgets['2026-12']),500000,'the added money must stay out of the fixed amount')},
+  // a limit for a kind, and each warning once
+  async limits(){const p=await open({settings:{done:'1',look:'day',sex:'m'},items:[{id:'l001',amount:60000,name:'فراخ',cat:'meat',at:NOW-9*D}],budgets:{'2026-01':1000000}}),notes=()=>p.evaluate(()=>calls.filter(c=>c[0]==='notice').map(c=>c[2])),buy=async(v,k)=>{await p.click('.add');await p.fill('#av',String(v));await p.click(`[data-pick="${k}"]`);await p.click('[data-act="ok"]');await p.clock.runFor(8000)};
+  await p.click('[data-go="set"]');await p.click('[data-act="limits"]');assert.equal(await p.locator('[data-lim]').count(),15);await p.click('[data-lim="meat"]');await p.fill('#mv','1000');await p.click('[data-act="limitOk"]');await shot(p,'lm1');await p.click('[data-act="shut"]');await p.click('.top [data-go="home"]');
+  await buy(100,'meat');assert.deepEqual(await notes(),[]);await buy(150,'meat');assert.deepEqual(await notes(),['لحوم وفراخ: فاضل 150 ج من حدها']);await buy(20,'meat');assert.equal((await notes()).length,1);await buy(200,'meat');assert.equal((await notes())[1],'لحوم وفراخ: عدّت حدها بـ 70 ج');
+  await buy(1700,'groc');assert((await notes())[2].includes('الأسبوع'));await buy(200,'groc');assert.equal((await notes()).length,4);await buy(100,'groc');assert.equal((await notes()).length,4);await buy(7000,'groc');assert((await notes())[4].includes('مصروف الشهر خلص'));
+  await p.click('.ctl [data-go="stats"]');assert((await p.innerText('[data-cat="meat"]')).includes('عدّت حدها 1,000'));await shot(p,'lm2')},
+  // the shopping list: written, bought, taken back
+  async want(){const p=await open(seed()),names=()=>p.evaluate(()=>st.things.map(t=>t.name));await p.click('[data-go="want"]');for(const n of['لبن','مسحوق غسيل','شمع','لبن']){await p.fill('#wi',n);await p.press('#wi','Enter')}assert.deepEqual(await names(),['لبن','مسحوق غسيل','شمع']);await p.waitForTimeout(400);await p.evaluate(()=>$('toast').className='');await shot(p,'wa1');
+  await p.click('[data-wn] >> nth=0');assert.equal((await names()).length,4);await p.click('[data-off] >> nth=3');assert.equal((await names()).length,3);
+  await p.click('[data-got] >> nth=0');assert.equal(await p.inputValue('#nv'),'لبن');assert(+await p.inputValue('#av')>0);await p.click('[data-act="ok"]');assert.deepEqual(await names(),['مسحوق غسيل','شمع']);assert.equal(await p.innerText('.dot'),'2');await p.click('[data-act="undo"]');assert.equal((await names()).length,3);
+  await p.click('.add');await p.fill('#av','30');await p.fill('#nv','شمع');await p.click('[data-act="ok"]');assert(!(await names()).includes('شمع'),'bought without opening the list');
+  const e=await open({settings:{done:'1',look:'night',sex:'f'},items:[],budgets:{'2026-01':440000}},{w:320,h:568});await e.click('[data-go="want"]');await shot(e,'wa2');await e.click('.top [data-go="home"]');await shot(e,'wa3');await e.click('[data-go="set"]');for(const a of['bills','limits']){await e.click(`[data-act="${a}"]`);await shot(e,'sm'+a);await e.click('[data-act="shut"]')}},
   async splash(){const p=await open(seed(),{splash:1});await shot(p,'splash')}};
   // Each works on pages of its own, so they run side by side.
   const bad=(await Promise.all(Object.entries(tests).map(([n,f])=>f().then(()=>0,e=>{console.error(n+':',e);return 1})))).some(Boolean);

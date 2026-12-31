@@ -59,15 +59,17 @@ public final class BubbleService extends Service {
     private final BroadcastReceiver wake = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             main.removeCallbacks(speak);
+            Daily.run(c);
             if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { hush(); away = false; show(); return; }
             // A phone with no lock may send only SCREEN_ON. USER_PRESENT means unlocked, even if the lock is still sliding away.
             if (Intent.ACTION_USER_PRESENT.equals(i.getAction()) || !getSystemService(KeyguardManager.class).isKeyguardLocked()) main.postDelayed(speak, 600);
         }
     };
 
-    /** Starts, stops or repaints the bag to match the settings. */
+    /** After any change: starts, stops or repaints the bag to match the settings, and repaints the widget. */
     static void sync(Context c) {
         Context app = c.getApplicationContext();
+        HomeWidget.paint(app);
         new Handler(Looper.getMainLooper()).post(() -> {
             boolean want = Store.get(app).on("eyes", true) && Settings.canDrawOverlays(app);
             if (live != null) {
@@ -199,8 +201,7 @@ public final class BubbleService extends Service {
     }
 
     private void paint() {
-        Store.Month m = store.month();
-        left = m.budget > 0 ? (m.budget - m.spent) / (float) m.budget : 1;
+        left = store.month().left();
         ball.setImageDrawable(new Bag(left));
     }
 
