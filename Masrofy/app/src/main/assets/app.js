@@ -103,20 +103,22 @@ const months=()=>`<div class="mon"><button data-mon="-1" aria-label="الشهر 
 /* ---------- home ---------- */
 const big=t=>`<span class="big${t.length>9?' s':t.length>6?' l':''}">${t}</span>`;
 // The month's money, a week at a time, Friday to Thursday. The month's first and last weeks can be short and get less.
-// Each week is given its days' part of what was left when it began, so what one week saves or overspends moves to the weeks after it.
-const weeks=()=>{const k=now(),[a,z]=range(k),b=budget(k),t=Date.now(),l=[];let left=b;
-  for(let x=a;x<z;){const e=Math.min(z,at(x,7-(new Date(x).getDay()+2)%7)),n=apart(x,e),cur=t>=x&&t<e,plan=Math.max(0,Math.floor(left/apart(x,z)*n/100)*100),spent=sum(inside(x,e));
-    l.push({a:x,e,n,cur,past:t>=e,plan,spent});left-=cur?Math.max(plan,spent):t>=e?spent:plan;x=e}
+// A week's part depends on its days alone, never on what was spent. Whole weeks get the same; the short ones share the rest, so the parts add up to the month.
+const weeks=()=>{const k=now(),[a,z]=range(k),b=budget(k),t=Date.now(),l=[];
+  for(let x=a;x<z;){const e=Math.min(z,at(x,7-(new Date(x).getDay()+2)%7));l.push({a:x,e,n:apart(x,e),cur:t>=x&&t<e,past:t>=e,spent:sum(inside(x,e))});x=e}
+  const full=Math.round(b*7/apart(a,z)/100)*100,odd=l.filter(w=>w.n<7);let rest=b,days=odd.reduce((n,w)=>n+w.n,0);
+  for(const w of l)if(w.n===7)rest-=w.plan=full;
+  for(const w of odd){w.plan=days===w.n?rest:Math.round(rest*w.n/days/100)*100;rest-=w.plan;days-=w.n}
   return l};
 const askWeeks=()=>{const d=(a,b)=>{const x=dm(a),y=dm(b);return a===b?x:new Date(a).getMonth()===new Date(b).getMonth()?new Date(a).getDate()+' – '+y:x+' – '+y};
   pop(over('أسبوع بأسبوع','من الجمعة للخميس',`<div class="wks">${weeks().map(w=>{const o=w.spent-w.plan,r=w.plan?Math.min(100,w.spent/w.plan*100):w.spent?100:0;
-    return`<div class="wk${w.cur?' cur':w.past?' past':''}${o>0?' much':''}"><span><b>${w.cur?'الأسبوع ده':w.past?'خلص':'جاي'}</b>${d(w.a,at(w.e,-1))}</span><span><b>${num(w.cur?Math.abs(o):w.past?w.spent:w.plan)} ج</b>${w.cur?(o>0?'زيادة عن ':'فاضل من ')+num(w.plan):w.past?'من '+num(w.plan):count(w.n,'يوم واحد','يومين','أيام')}</span>${w.cur||w.past?`<i><u style="width:${r}%"></u></i>`:''}</div>`}).join('')}</div><p>اللي ${y('توفره','توفريه')} في أسبوع بيتوزع على اللي بعده، والزيادة بتتخصم منهم.</p>`,'long'))};
+    return`<div class="wk${w.cur?' cur':w.past?' past':''}${o>0?' much':''}"><span><b>${w.cur?'الأسبوع ده':w.past?'خلص':'جاي'}</b>${d(w.a,at(w.e,-1))}</span><span><b>${w.cur||w.past?num(w.spent)+' من ':''}${num(w.plan)} ج</b>${w.cur||w.past?(o>0?'زيادة ':'فاضل ')+num(Math.abs(o))+' ج':count(w.n,'يوم واحد','يومين','أيام')}</span>${w.cur||w.past?`<i><u style="width:${r}%"></u></i>`:''}</div>`}).join('')}</div><p>مبلغ كل أسبوع ثابت على حسب أيامه، ومجموعهم مصروف الشهر.</p>`,'long'))};
 const home=()=>{
   const k=now(),[a,z]=range(k),spent=sum(of(k)),b=budget(k),t=Date.now(),days=Math.max(1,apart(t,z)),m=mood(spent,b,(t-a)/(z-a)),left=b-spent,p=share(),g=stage(p),last=D.items[0],over=b&&left<=0;
   const say=!b?'اتصرف الشهر ده':over?'المصروف خلص، والبيت نام':p<.25?y('خد','خدي')+' بالك، الليل قرّب':m==='care'?y('خد','خدي')+' بالك، الصرف أسرع من الشهر':spent?'فاضل في البيت':'البيت صاحي';
   const sub=!b?`<button class="chip" data-act="budget">${ic('wallet')}${y('حدد','حددي')} مصروف الشهر</button>`:over&&left<0?`${y('صرفت','صرفتي')} ${num(-left)} ج زيادة`:spent?`من ${num(b)} ج`:'شهر جديد، بداية جديدة';
-  const strip=b&&!over?`<button class="strip" data-act="weeks"><span>مصروف كل أسبوع</span><span class="row">${weeks().map(w=>{const x=new Date(w.a).getDate(),e=new Date(at(w.e,-1)).getDate();
-    return`<i class="${w.cur?'cur':w.past?'past':''}"><b>${num(w.plan)}</b>${x===e?x:x+' – '+e}<u style="--w:${w.plan?Math.min(100,w.spent/w.plan*100):w.spent?100:0}%"></u></i>`}).join('')}</span></button>`:'';
+  const strip=b?`<button class="strip" data-act="weeks"><span>مصروف كل أسبوع، وتحته اللي اتصرف منه</span><span class="row">${weeks().map(w=>{const x=new Date(w.a).getDate(),e=new Date(at(w.e,-1)).getDate();
+    return`<i class="${w.cur?'cur':w.past?'past':''}${w.spent>w.plan?' much':''}">${x===e?x:x+' – '+e}<b>${num(w.plan)}</b><u style="--w:${w.plan?Math.min(100,w.spent/w.plan*100):w.spent?100:0}%">${ic('cart')}${Math.round(w.spent/100).toLocaleString('en-US')}</u></i>`}).join('')}</span></button>`:'';
   const info=saved?`<div class="came"><b dir="auto">دخل البيت: ${esc(saved.name||CN[saved.cat])}</b><span>${num(saved.amount)} ج، ${CN[saved.cat]}</span></div><div class="after"><button class="ghost" data-act="undo">${y('رجّعها','رجّعيها')}</button><button class="btn" data-new>${ic('plus')}حاجة كمان</button></div>`
     :`<div class="info">${last?`<button class="last" data-edit="${last.id}"><span>آخر حاجة دخلت البيت</span><b dir="auto">${esc(label(last))}، ${num(last.amount)} ج</b></button>`:`<button class="last" data-new><span>أول حاجة في الشهر</span><b>${y('سجلها','سجليها')}</b></button>`}<div class="per"><span>${over?'البيت يصحى بعد':'فاضل على الشهر'}</span><b>${count(days,'يوم واحد','يومين','أيام').replace(/^(\d\d+) يوم واحد$/,'$1 يوم')}</b></div></div>${ctl()}`;
   return`<main class="scr fix home g${g} ${m}">${LAND(g)}${headr(dm(t),ib('data-go="set"','set','الضبط'))}<div class="left"><span>${say}</span>${big(num(b?Math.max(0,left):spent))}<span>${sub}</span>${strip}</div><div class="yard">${HOUSE(p,saved?'got':'',saved?BAG(saved.cat):'')}</div><section class="gnd">${info}</section></main>`};
